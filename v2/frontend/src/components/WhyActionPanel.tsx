@@ -91,6 +91,21 @@ export const WhyActionPanel: React.FC<Props> = ({ detail }) => {
           </p>
         </div>
       )}
+
+      {/* D. Explanatory Signal-to-Action Context (heuristic; does not override uplift/guardrails) */}
+      {detail.playbook_signal && (
+        <div className="space-y-1 pt-1 border-t border-navy-700/70">
+          <div className="font-semibold text-slate-200">D. Explanatory Signal-to-Action Context (Non-Overriding Heuristic)</div>
+          <p className="text-[11px] text-slate-300">
+            Signal: <strong className="text-cyan-300">{detail.playbook_signal.signal_label}</strong>
+            {detail.playbook_signal.has_signal ? ` (${detail.playbook_signal.evidence})` : ""} →{" "}
+            <span className="text-slate-100">{detail.playbook_signal.associated_action}</span>
+          </p>
+          {detail.playbook_signal.inspection_photo_note && (
+            <p className="text-[11px] text-amber-300">{detail.playbook_signal.inspection_photo_note}</p>
+          )}
+        </div>
+      )}
     </div>
   );
 };

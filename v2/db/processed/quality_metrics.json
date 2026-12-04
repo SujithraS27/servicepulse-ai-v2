@@ -1,6 +1,6 @@
 {
-  "raw_db": "C:\\Users\\sujit\\.gemini\\antigravity\\scratch\\servicepulse-ai\\v2\\db\\raw\\servicepulse_v2_raw.db",
-  "clean_db": "C:\\Users\\sujit\\.gemini\\antigravity\\scratch\\servicepulse-ai\\v2\\db\\processed\\servicepulse_v2_clean.db",
+  "raw_db": "<repo>/v2/db/raw/servicepulse_v2_raw.db",
+  "clean_db": "<repo>/v2/db/processed/servicepulse_v2_clean.db",
   "elapsed_seconds": 4.83,
   "total_quarantined": 4296,
   "entities": {

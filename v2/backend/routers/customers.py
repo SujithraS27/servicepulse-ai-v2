@@ -109,7 +109,7 @@ def predict_churn(payload: PredictRequest) -> PredictResponse:
         threshold_val_f1=float(wrapper.threshold_val_f1),
         raw_churn_probability=round(p_raw, 4),
         calibrated_churn_probability=round(p_cal, 4),
-        risk_category=classify_risk(p_cal),
+        risk_category=classify_risk(round(p_cal, 4)),
         predicted_skip=bool(p_cal >= wrapper.threshold_val_f1),
         top_risk_factors=factors,
     )

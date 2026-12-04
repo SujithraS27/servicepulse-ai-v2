@@ -128,6 +128,7 @@ class CustomerDetailResponse(BaseModel):
     consent: ConsentStatus
     recommendation: RecommendationSummary
     action_comparisons: List[Dict[str, Any]] = Field(default_factory=list)
+    playbook_signal: Optional[Dict[str, Any]] = None
     service_history: List[ServiceHistoryItem]
     declined_jobs: List[DeclinedJobItem]
     wallet_gaps: List[WalletCategoryItem]

@@ -206,24 +206,41 @@ def get_phase_a_kpis() -> Dict[str, Any]:
     }
 
 
-@lru_cache(maxsize=1)
-def _compute_timing_base() -> Dict[str, Any]:
-    """Compute population-level days-to-due buckets and segment lag summaries."""
-    conn = sqlite3.connect(f"file:{DB_PATH.as_posix()}?mode=ro", uri=True)
+@lru_cache(maxsize=4)
+def _compute_timing_base_for_db(db_path_str: str) -> Dict[str, Any]:
+    """Compute population-level days-to-due buckets and segment lag summaries.
+
+    The standalone <20 MB submission database (`servicepulse_v2_clean.db`) intentionally
+    excludes `target_windows` and `reminders` tables to stay self-contained under the size cap.
+    When either table is absent, population timing buckets degrade honestly to 0 observations
+    marked `Pilot metric, not measured` instead of raising a database error.
+    """
+    db_posix = db_path_str.replace("\\", "/")
+    conn = sqlite3.connect(f"file:{db_posix}?mode=ro", uri=True)
     try:
-        dtd_df = pd.read_sql_query(
-            """
-            SELECT CAST(ROUND(julianday(tw.due_date) - julianday(r.event_ts)) AS INT) AS dtd,
-                   tw.skip AS skip
-            FROM target_windows tw
-            JOIN reminders r
-              ON r.customer_id = tw.customer_id
-             AND r.vehicle_id = tw.vehicle_id
-             AND julianday(tw.due_date) - julianday(r.event_ts) BETWEEN -30 AND 90
-            WHERE tw.is_mature = 1
-            """,
-            conn,
-        )
+        present_tables = {
+            r[0]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('target_windows', 'reminders')"
+            ).fetchall()
+        }
+        has_timing_tables = present_tables == {"target_windows", "reminders"}
+        if has_timing_tables:
+            dtd_df = pd.read_sql_query(
+                """
+                SELECT CAST(ROUND(julianday(tw.due_date) - julianday(r.event_ts)) AS INT) AS dtd,
+                       tw.skip AS skip
+                FROM target_windows tw
+                JOIN reminders r
+                  ON r.customer_id = tw.customer_id
+                 AND r.vehicle_id = tw.vehicle_id
+                 AND julianday(tw.due_date) - julianday(r.event_ts) BETWEEN -30 AND 90
+                WHERE tw.is_mature = 1
+                """,
+                conn,
+            )
+        else:
+            dtd_df = pd.DataFrame(columns=["dtd", "skip"])
     finally:
         conn.close()
 
@@ -236,7 +253,7 @@ def _compute_timing_base() -> Dict[str, Any]:
     ]
     buckets = []
     for label, cond_fn in bucket_defs:
-        sub = dtd_df[cond_fn(dtd_df["dtd"])]
+        sub = dtd_df[cond_fn(dtd_df["dtd"])] if len(dtd_df) > 0 else dtd_df
         n_rows = int(len(sub))
         buckets.append({
             "bucket": label,
@@ -249,9 +266,9 @@ def _compute_timing_base() -> Dict[str, Any]:
     store = get_customer_store()
     df = store.df
     illustrative_windows = {
-        "Persuadables": "14–21 days before due (illustrative; early enough for flexible slot/offer response)",
-        "Sure Things": "7–14 days before due (illustrative; standard service reminder)",
-        "Lost Causes": "14 days before due (illustrative; standard reminder when NV <= 0)",
+        "Persuadables": "14–21 days before due (planned/illustrative; early enough for flexible slot/offer response)",
+        "Sure Things": "7–14 days before due (planned/illustrative; standard service reminder)",
+        "Lost Causes": "14 days before due (planned/illustrative; standard reminder when NV <= 0)",
         "Sleeping Dogs": "No contact (suppressed by guardrail)",
     }
     segment_rows = []
@@ -266,21 +283,34 @@ def _compute_timing_base() -> Dict[str, Any]:
             "illustrative_contact_window": illustrative_windows[seg],
         })
 
+    bucket_note = (
+        "Synthetic V2 simulator schedules all reminders 13–14 days before due_date (observation_date = due_date - 14d). "
+        "Other days-to-due buckets have 0 observations and are marked 'Pilot metric, not measured'. Observed associations do not prove causal optimal timing."
+        if has_timing_tables
+        else (
+            "Standalone submission DB excludes raw target_windows and reminders tables to stay under 20 MB; "
+            "population days-to-due send-window optimization is a planned pilot-phase capability ('Pilot metric, not measured' here). "
+            "Per-customer prior booking lag (mean_response_delay_days) remains available when recorded."
+        )
+    )
+
     return {
         "population_buckets": buckets,
         "total_reminder_window_pairs": int(len(dtd_df)),
-        "bucket_note": (
-            "Synthetic V2 simulator schedules all reminders 13–14 days before due_date (observation_date = due_date - 14d). "
-            "Other days-to-due buckets have 0 observations and are marked 'Pilot metric, not measured'. Observed associations do not prove causal optimal timing."
-        ),
+        "population_timing_available": bool(has_timing_tables),
+        "bucket_note": bucket_note,
         "segment_windows": segment_rows,
         "segment_label": ILLUSTRATIVE_LABEL,
     }
 
 
-def get_phase_a_contact_timing(customer_id: Optional[int] = None) -> Dict[str, Any]:
+def _compute_timing_base() -> Dict[str, Any]:
+    return _compute_timing_base_for_db(str(DB_PATH))
+
+
+def get_phase_a_contact_timing(customer_id: Optional[int] = None, db_path=None) -> Dict[str, Any]:
     """Return population-level days-to-due buckets, segment windows, and optional verified lag lookup."""
-    base = dict(_compute_timing_base())
+    base = dict(_compute_timing_base_for_db(str(db_path or DB_PATH)))
     customer_timing = None
     if customer_id is not None:
         store = get_customer_store()
@@ -312,22 +342,25 @@ SIGNAL_DEFINITIONS: List[Dict[str, str]] = [
         "features": "completed_line_price_surprise_rate",
         "rule": "completed_line_price_surprise_rate > 0",
         "playbook_action": "advisor_call",
+        "associated_action": "Manager Call (Advisor Escalation Call)",
         "deck_note": "Manager/Advisor call for prior quoted-vs-final price surprise.",
     },
     {
         "signal_key": "long_delay",
-        "signal_label": "Long delay",
+        "signal_label": "Service delay",
         "features": "ro_delay_rate, dealership_avg_delay_14d",
         "rule": "ro_delay_rate >= 0.50 or dealership_avg_delay_14d >= 0.40",
         "playbook_action": "advisor_call",
+        "associated_action": "Manager Call (Advisor Escalation Call)",
         "deck_note": "Manager/Advisor call for prior RO delay or high dealership bay delay.",
     },
     {
         "signal_key": "repeat_canceller",
-        "signal_label": "Repeat canceller",
+        "signal_label": "Repeat cancellations",
         "features": "cancellation_rate, historical_no_show_rate",
         "rule": "cancellation_rate >= 0.25 or historical_no_show_rate >= 0.25",
         "playbook_action": "proof_flex_slot",
+        "associated_action": "One-Tap Rescheduling (Proof + Flexible Slot)",
         "deck_note": "One-tap / flexible-slot rescheduling for repeat cancellers/no-shows.",
     },
     {
@@ -336,6 +369,7 @@ SIGNAL_DEFINITIONS: List[Dict[str, str]] = [
         "features": "reschedule_rate",
         "rule": "reschedule_rate > 0",
         "playbook_action": "proof_flex_slot",
+        "associated_action": "One-Tap Rescheduling (Proof + Flexible Slot)",
         "deck_note": "Flexible slot outreach for customers with prior reschedules.",
     },
     {
@@ -344,15 +378,17 @@ SIGNAL_DEFINITIONS: List[Dict[str, str]] = [
         "features": "price_sensitivity_proxy, discount_dependency_rate",
         "rule": "price_sensitivity_proxy >= 0.20 or discount_dependency_rate >= 0.50",
         "playbook_action": "discount",
+        "associated_action": "Targeted Re-Offer ($25 Discount)",
         "deck_note": "Targeted $25 discount for price-sensitive/discount-dependent customers.",
     },
     {
         "signal_key": "declined_job_still_due",
-        "signal_label": "Declined job still due",
+        "signal_label": "Declined work still due",
         "features": "declined_job_value_total",
         "rule": "declined_job_value_total > 0",
         "playbook_action": "discount",
-        "deck_note": "Targeted re-offer on previously declined service lines.",
+        "associated_action": "Re-offer with inspection photos (Roadmap — no inspection photos available; $25 Discount fallback)",
+        "deck_note": "Targeted re-offer on declined lines; inspection photos not stored in synthetic V2 DB (roadmap placeholder).",
     },
 ]
 

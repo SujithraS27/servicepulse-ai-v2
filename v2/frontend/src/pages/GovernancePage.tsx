@@ -245,22 +245,55 @@ export const GovernancePage: React.FC = () => {
       </div>
 
       {/* Pilot-Phase Roadmap */}
-      <Card className="p-5 space-y-2.5">
-        <h2 className="text-sm font-semibold text-slate-100">Pilot-Phase Roadmap (Planned, Not Implemented)</h2>
+      <Card className="p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-100">Pilot-Phase Roadmap (Planned, Not Implemented)</h2>
+          <Badge variant="medium">Architecture &amp; Feedback Design Only</Badge>
+        </div>
         <p className="text-xs text-amber-300">
-          The current closed-loop simulation uses synthetic outcomes and does not learn from real dealership customers.
+          The current submission runs offline on synthetic V2 data. Live outcome collection, contact-window automation, CRM writeback, and RBAC are planned for the dealership pilot phase and are not connected today.
         </p>
-        <ul className="list-disc pl-5 text-xs text-slate-300 space-y-1">
-          <li>Real dealership data integration and outcome capture, including repair orders, reminder logs, consent and service-completion outcomes.</li>
-          <li>CRM and advisor worklist integration, including manager review and task routing.</li>
-          <li>Role-based access and operational permissions.</li>
-          <li>Contact-timing recommendations from real reminder data (a synthetic method demonstration exists) and additional operational KPI monitoring.</li>
-        </ul>
-        <p className="text-xs text-slate-300">
-          The current prototype demonstrates the architecture, promotion safeguards, and Phase A synthetic-data KPI, contact-timing, and explanatory playbook views; these operational integrations require a real dealership pilot.
-        </p>
+
+        {/* Planned Outcome Feedback Loop */}
+        <div className="rounded-lg border border-navy-700/70 bg-navy-950/75 p-3.5 space-y-2">
+          <div className="text-xs font-semibold text-cyan-300">
+            Planned Closed-Loop Outcome Feedback Path (Planned, Not Implemented)
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-4 text-xs">
+            {[
+              { step: "1. Recommended Action", detail: "Consent- & capacity-gated CSV worklist exported to advisor workflow (Implemented today as read-only CSV)." },
+              { step: "2. Actual Customer Outcome", detail: "Planned: Capture real booking, completion, no-show, or opt-out response after outreach." },
+              { step: "3. Outcome Recording", detail: "Planned: Append immutable propensity + matured outcome logs to an isolated pilot outcome store." },
+              { step: "4. Future Evaluation", detail: "Planned: Offline IPW/DR evaluation & champion-challenger promotion gates before any model update." },
+            ].map((item) => (
+              <div key={item.step} className="rounded border border-navy-700/60 bg-navy-900/70 p-2.5 space-y-1">
+                <div className="font-semibold text-slate-100">{item.step}</div>
+                <p className="text-[11px] text-slate-400">{item.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-xs">
+          <div className="rounded-lg border border-navy-700/70 bg-navy-950/60 p-3 space-y-1">
+            <div className="font-semibold text-slate-100">Planned Contact-Timing Window Optimization</div>
+            <p className="text-slate-300">
+              Combines days-to-due skip risk with customer response-lag history (<span className="font-mono">mean_response_delay_days</span> diagnostic available today) to schedule outreach timing during live pilot rather than fixed 14-day windows.
+            </p>
+          </div>
+          <div className="rounded-lg border border-navy-700/70 bg-navy-950/60 p-3 space-y-1">
+            <div className="font-semibold text-slate-100">Planned RBAC, Inspection Media &amp; Live CRM Sync</div>
+            <p className="text-slate-300">
+              Role-based advisor vs. manager permissions, DMS inspection photo attachments for declined-work re-offers, and automated CRM task creation remain planned pilot integrations (CSV worklist handoff only today).
+            </p>
+          </div>
+        </div>
+
         <p className="text-xs text-cyan-300">
-          See Pilot Design for the planned randomised 90:10 test design.
+          See <span className="font-semibold">Pilot Design</span> for the planned 90:10 randomised pilot protocol and <span className="font-semibold">KPIs, Timing &amp; Playbook</span> for operational guardrails.
+        </p>
+        <p className="text-xs text-slate-400">
+          Roadmap vs. deck: See the <span className="font-semibold text-slate-200">Implemented / Partial / Roadmap</span> status table under <span className="font-mono">Changes from the Submitted Deck</span> in <span className="font-mono">README.md</span> and <span className="font-mono">v2/README.md</span>.
         </p>
       </Card>
     </div>

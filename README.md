@@ -14,7 +14,7 @@
 
 1. [Problem Statement & Business Motivation](#1-problem-statement--business-motivation)
 2. [Solution Overview](#2-solution-overview)
-3. [Dashboard Modules (All 10 Screens)](#3-dashboard-modules-all-10-screens)
+3. [Dashboard Modules (All 12 Screens)](#3-dashboard-modules-all-12-screens)
 4. [End-to-End Workflow & Net-Value Policy](#4-end-to-end-workflow--net-value-policy)
 5. [Synthetic Dataset, Schema & Data Engineering](#5-synthetic-dataset-schema--data-engineering)
 6. [Point-in-Time Feature Engineering & Leakage Controls](#6-point-in-time-feature-engineering--leakage-controls)
@@ -48,24 +48,26 @@ ServicePulse AI V2 delivers:
 - **Leakage-Guarded Feature Store**: `59` point-in-time predictors computed strictly before `observation_date = due_date - 14 days`.
 - **Calibrated 5-Model Churn Ensemble Benchmark**: `CatBoost`, `XGBoost`, `LightGBM`, `Random Forest`, and `Logistic Regression`, benchmarked against Majority-Class and Warranty-Only baselines.
 - **5-Arm Uplift & Net-Value Policy Engine**: Estimates $P(\text{book} \mid X, a)$ across 5 canonical actions, applies consent, Sleeping-Dog suppression, and advisor capacity guardrails (`20 calls/day/dealership`), and ranks actions by net incremental contribution.
-- **Interactive 10-Module SaaS Dashboard**: Built with React, TypeScript, Tailwind CSS, and Recharts, backed by FastAPI.
+- **Interactive 12-Module SaaS Dashboard**: Built with React, TypeScript, Tailwind CSS, and Recharts, backed by FastAPI.
 
 ---
 
-## 3. Dashboard Modules (All 10 Screens)
+## 3. Dashboard Modules (All 12 Screens)
 
 | # | Module | Purpose |
 |---|---|---|
-| 1 | **Overview** | Executive KPIs (`25,000` customers, `16,648` high-risk, `$6,056,676` risk-weighted invoice, `$140,105` simulated recoverable net value, `33.7%` observed completion), churn distribution, monthly trends, category leakage, and an **Illustrative Population Breakdown (Scaled from 25,000 Customers)** (`1,000` considered; `551` service history; `666` high-risk; `885` eligible; `749` positive NV; `749` selected — separate non-sequential measures). |
-| 2 | **Customers** | Paginated, searchable, filterable customer directory (`25,000` customers) with customer drilldown: vehicle/warranty details, calibrated skip risk, **CatBoost TreeSHAP** risk drivers, consent badges, recent ROs, declined jobs, per-category wallet gaps, and **"Why This Action?"** breakdown. |
-| 3 | **Churn Intelligence** | Risk-tier breakdown (`High`/`Medium`/`Low`), CatBoost 5-seed summary, top global churn risk drivers, monthly risk trend, and dealership × warranty risk cohorts. |
+| 1 | **Overview** | Executive KPIs (`25,000` customers, `16,647` high-risk (`>65%`), `$6,056,676` risk-weighted invoice, `$140,105` simulated recoverable net value, `33.7%` observed completion), churn distribution, monthly trends, category 180-day gap flag chart, and an **Illustrative Population Breakdown (Scaled from 25,000 Customers)** (`1,000` considered; `551` service history; `666` high-risk; `885` eligible; `749` positive NV; `749` selected — separate non-sequential measures). |
+| 2 | **Customers** | Paginated, searchable, filterable customer directory (`25,000` customers; High `>65%` / Medium `30–65%` / Low `<30%`) with customer drilldown: vehicle/warranty details, calibrated skip risk, **CatBoost TreeSHAP** risk drivers, consent badges, recent ROs, declined jobs, per-category wallet gaps, and **"Why This Action?"** breakdown (including explanatory Signal-to-Action context). |
+| 3 | **Churn Intelligence** | Risk-tier breakdown (`High >65%`: `16,647`, `Medium 30–65%`: `8,311`, `Low <30%`: `42`), CatBoost 5-seed summary, top global churn risk drivers, monthly risk trend, and dealership × warranty risk cohorts. |
 | 4 | **Wallet Gap Analysis** | Mutually exclusive customer states (`Completed with dealership`, `Declined`, `Potentially serviced elsewhere`, `Never offered`, `Unknown`) summing to `25,000` per category using category-specific mileage/month intervals (`6–48` months), with `Low` confidence on inferred external service. |
 | 5 | **Customer Segments** | Uplift segmentation (`Persuadables`, `Sure Things`, `Lost Causes`, `Sleeping Dogs`) derived from T-learner booking uplift, per-segment **borderline uncertainty** (`±1.5 pp` threshold margin, `"Borderline — low assignment certainty"`), and 12-row threshold sensitivity table. |
-| 6 | **Win-Back Recommendations** | Actionable consent- and capacity-gated queue with filterable action cards and click-through **"Why This Action?"** financial explanation panel. |
+| 6 | **Win-Back Recommendations** | Actionable consent- and capacity-gated queue with `action`, `risk_category`, and `segment` filters, offline **Download worklist (CSV)** export, and click-through **"Why This Action?"** financial explanation panel. |
 | 7 | **What-If Simulator** | Live sensitivity tool allowing dealers to adjust intervention arm, discount cost, expected attendance rate, and service margin (`POST /api/v2/simulator/what-if`). |
 | 8 | **Experiment Analytics** | **5-Policy Replay** (`Blanket Reminders`, `Blanket Discounts`, `Risk-Targeted V2`, `Risk-Targeted V1 Tiered`, `Uplift-Targeted V2`), **Qini Uplift Curves**, true uplift by predicted rank, and **T-Learner vs. X-Learner** challenger comparison. |
 | 9 | **Model Performance** | 5-seed test metrics across all 5 models + baselines (`Specificity`, `PR-AUC`, `ROC-AUC`, `Brier`, `ECE`), ROC/PR/Calibration curves, confusion matrix, **Precision@k / Recall@k / Lift@k**, 10-decile ranking table, **Business-Cost Threshold Sensitivity**, Paired CIs (`V1 vs. V2`), and 6-family LOFO ablation. |
-| 10 | **Data Quality & Risks** | Interactive **Messy-Input CSV Replay** demonstration (`GET /api/v2/data-quality/sample-csv`, `POST /api/v2/data-quality/replay`), **What Is Simulated vs. What Is Real?**, and 10 operational/ML risks with mitigations. |
+| 10 | **Data Quality & Risks** | Interactive **Messy-Input CSV Replay** demonstration (`GET /api/v2/data-quality/sample-csv`, `POST /api/v2/data-quality/replay`), **What Is Simulated vs. What Is Real?**, 10 operational/ML risks with mitigations, and **Pilot-Phase Roadmap** (Closed-Loop Feedback Path, Contact Timing, RBAC & CRM). |
+| 11 | **Pilot Design** | Interactive 90:10 unequal-allocation power & sample-size calculator (`GET /api/v2/pilot-design`), pre-randomization balance checks, and clinical/operational stopping guardrails. |
+| 12 | **KPIs, Timing & Playbook** | Operational KPIs (Wallet Share/Vehicle, Declined-Work Conversion, Opt-Out Rate, Pilot-Only CSAT/Complaints), Contact-Timing View (`mean_response_delay_days` lookup + standalone DB guard), and non-overriding Signal-to-Action Playbook. |
 
 ---
 
@@ -140,7 +142,7 @@ where `observation_date = due_date - 14 days`, and `skip = 1` if no qualifying c
 
 ## 8. Evaluation Methodology & Synthetic-Data Results
 
-All metrics below are **synthetic-data results** evaluated on held-out `test` windows across 5 seeds (`42, 123, 456, 789, 2025`):
+All metrics below are **synthetic-data results** evaluated on held-out `test` windows across 5 seeds (`42, 123, 456, 789, 2026`, per `v2/config.py`):
 
 ### Churn Model Test Performance (`n = 8,657`, Skip Prevalence = `69.79%`)
 
@@ -235,14 +237,14 @@ npm run preview -- --port 5174
 
 ## 12. Testing Instructions
 
-### Submission / Runtime Test Suite (Runs Directly From This Repo or `< 20 MB` ZIP)
-Verifies serving DB schema (`8` populated tables in compact package), model loading, live CatBoost TreeSHAP predictions, wallet-gap exclusivity, V1/V2 policy replay, Sleeping-Dog & opt-out suppression, ranking metrics, messy-CSV replay, and all frontend module contracts:
+### Standalone Submission Test Suite (42 Tests — Runs Directly From This Repo or `< 20 MB` ZIP)
+Verifies serving DB schema (`8` populated tables in compact package), model loading, live CatBoost TreeSHAP predictions, wallet-gap exclusivity, V1/V2 policy replay, Sleeping-Dog & opt-out suppression, ranking metrics, messy-CSV replay, Phase A KPIs/timing/playbook, CSV worklist export, 90:10 pilot design, closed-loop safeguards, risk-band boundaries, and frontend build contracts:
 ```bash
-python -m pytest v2/tests/test_v2_submission.py v2/tests/test_v2_phase9a.py v2/tests/test_v2_phase9b.py -v
+python -m pytest v2/tests/test_v2_submission.py v2/tests/test_v2_phase_a.py v2/tests/test_v2_worklist_export.py v2/tests/test_v2_pilot_design.py v2/tests/test_v2_closed_loop.py v2/tests/test_v2_final_improvements.py -v
 ```
 
-### Full Development / Research Test Suite (90 Tests — Full Research Workspace)
-Verifies Phase 2–8.3 synthetic generation, data-quality injection, point-in-time feature reproducibility, multi-seed churn/uplift training, and paired V1-vs-V2 audits (requires full uncompacted research DBs, `135,149`-row `features_v2.csv.gz`, and `.npz`/`.png` evaluation artifacts regenerable via `v2/data_gen`, `v2/data_quality`, `v2/features`, `v2/models`, and `v2/evaluation`):
+### Full Development / Research Test Suite (94 Collected Tests — Full Research Workspace)
+Verifies the standalone suite above plus Phase 2–9b research/generation/training tests (Phase 2–8.3 tests require the uncompacted `>100 MB` research DBs, `135,149`-row feature file, and `.npz`/`.png` artifacts excluded from the `< 20 MB` ZIP, regenerable via `v2/data_gen`, `v2/data_quality`, `v2/features`, `v2/models`, and `v2/evaluation`):
 ```bash
 python -m pytest v2/tests -v
 ```
@@ -263,31 +265,46 @@ python -m pytest v2/tests -v
 
 ## Changes from the Submitted Deck
 
+| Area | Scope & Behavior Summary | Status |
+|---|---|---|
+| **(A) Action Selection Engine** | 5-arm T-learner + Net-Value optimization (`proof_flex_slot`, `discount`, `advisor_call`) with Sleeping Dog, opt-out, consent, and `20/day` advisor capacity guardrails governs action selection. | **Implemented** |
+| **(A) Signal-to-Action Table & Evidence** | Playbook (`PhaseAPage`) and `WhyActionPanel` expose explanatory mappings (*Price surprise / Service delay → Manager Call*; *Repeat cancellations → One-Tap Rescheduling*; *Declined work → Discount `$25` fallback*) as a non-overriding heuristic layer alongside offline CSV worklist export. Full rule override & DMS inspection photos remain planned. | **Partial** |
+| **(B) Risk Bands** | Matches submitted deck thresholds without gaps or overlaps (`Low <30%`, `Medium 30–65%`, `High >65%`, yielded `42 / 8,311 / 16,647`). Separate validation binary operating cutoff (`0.42`) remains in `business_cost_threshold.json`. | **Implemented** |
+| **(C) Zero/Negative Net Value Fallback** | When estimated incremental Net Value `<= 0` for eligible customers, system retains standard `reminder` rather than suppressed or negative-value outreach (`Sleeping Dogs` and opted-out customers remain `none`). | **Implemented** |
+| **(D) Phase A Synthetic Operational Views** | Operational KPIs (Wallet Share/Vehicle, Declined-Work Conversion, Opt-Out Rate), customer response-lag lookup, standalone contact-timing DB guard (`Pilot metric, not measured` when `target_windows`/`reminders` omitted), and filtered CSV worklist run on synthetic data. | **Implemented** *(Synthetic Only)* |
+| **(E) Role-Based Access Control (RBAC)** | Advisor vs. manager permissions and authentication controls planned for live dealership pilot. | **Roadmap** |
+| **(E) Live CRM & Advisor Task Integration** | Bidirectional CRM/DMS sync and automated manager-review task creation (offline CSV handoff only today). | **Roadmap** |
+| **(E) Real-Dealership Outcome Feedback Loop** | Live feedback cycle (`Recommended Action → Actual Customer Outcome → Outcome Recording → Future Evaluation`) integrated with real dealership ROs. | **Roadmap** |
+| **(E) Live CSAT & Complaint KPIs** | Live customer satisfaction and post-outreach complaint monitoring (`Pilot metric, not measured` today). | **Roadmap** |
+| **(E) Real-Reminder Contact Timing** | Automated optimal contact-window scheduling from real dealership reminder logs (`target_windows` / `reminders` pipeline). | **Roadmap** |
+
 ### A. Action selection
-The submitted deck proposed a rule-based signal-to-action selector. The implemented prototype uses uplift estimates and net-value-based action selection rather than the full proposed rule-based signal-to-action table. The complete signal-to-action table—including manager call for price surprise or delay, one-tap rescheduling for repeat cancellers, and inspection-photo re-offer—remains a roadmap item, not an implemented capability.
+The submitted deck proposed a rule-based signal-to-action selector. The implemented prototype uses T-learner uplift estimates and expected incremental Net-Value optimization (plus Sleeping Dog, opt-out, consent, and `20/day` advisor capacity guardrails) rather than automatic rule-based overrides. An explanatory Signal-to-Action Playbook (`KPIs, Timing & Playbook` and `WhyActionPanel`) surfaces why signals map to recommended outreach (*Price surprise* / *Service delay* → Manager Call; *Repeat cancellations* → One-Tap Rescheduling; *Declined work* → `$25` Discount fallback while inspection photo attachments remain a roadmap placeholder).
 
 ### B. Risk bands
-The implemented prototype uses the following churn risk thresholds:
-- **Low:** below 45%.
-- **Medium:** 45% to below 65%.
-- **High:** 65% or above.
+The implemented prototype aligns directly with the submitted deck risk-band specification (no gaps or overlaps):
+- **Low:** below 30% (`prob < 0.30`) — `42` customers.
+- **Medium:** 30% to 65% (`0.30 <= prob <= 0.65`) — `8,311` customers.
+- **High:** above 65% (`prob > 0.65`) — `16,647` customers.
 
-Note: The submitted deck proposed different thresholds (below 30%, 30–65%, and above 65%).
+Tier counts reflect the ~70% skip base rate in the synthetic data and the deck's proposed 30/65 bands; real dealership bands must be recalibrated in the pilot. Separate from these 3-tier UI display bands, `v2/backend/business_cost_threshold.json` retains the validation-selected binary classification operating threshold (`0.42`, with `0.45` shown in the validation sweep). Predicted model probabilities and model weights remain unchanged.
 
 ### C. Net-value reminder behaviour
-When the estimated net value of an intervention is less than or equal to zero (`NV <= 0`), the system retains the standard reminder (`reminder`) rather than recommending a negative-value intervention.
+When the estimated net value of an intervention is less than or equal to zero (`NV <= 0`), the system retains the standard reminder (`reminder`) rather than recommending a negative-value intervention. Predicted **Sleeping Dogs** and **opted-out** customers have **all** contact suppressed (`none`), including reminders, in both recommendations and policy replay.
 
-### D. Demonstrated on Synthetic Data (Phase A Additive Views)
+### D. Demonstrated on Synthetic Data (Phase A & Final Improvements)
 - **Operational KPI Panel (`GET /api/v2/phase-a/kpis`):** Wallet share per vehicle (`40.1%` mean across `24,991` vehicles with due categories), declined-work conversion (`9.02%` 180d / `19.97%` 365d across `5,264` declined lines), channel consent coverage, and customer opt-out rate (`2.14%`), while satisfaction, complaints, and per-channel opt-out breakdown are shown as `Pilot metric, not measured`.
-- **Contact-Timing View (`GET /api/v2/phase-a/contact-timing`):** Days-to-due bucket analysis (`8–14 days before due`: `n=114,876`, `37.01%` completion; other buckets `n=0` / `Pilot metric, not measured`), illustrative segment windows, and per-customer `mean_response_delay_days` lag lookup (`Synthetic data; illustrates the method. Not a real customer recommendation.`).
-- **Explanatory Signal-to-Action Playbook (`GET /api/v2/phase-a/playbook`):** Evaluates 6 point-in-time signals (`18,205` customers tagged — heuristic signal tags; low thresholds; not findings) as an explanatory layer only; consent/opt-out, Sleeping Dog suppression, `20/day` advisor capacity, and the net-value engine strictly govern final decisions.
+- **Contact-Timing View (`GET /api/v2/phase-a/contact-timing`):** Safely degrades population days-to-due buckets to `Pilot metric, not measured` when running against the standalone 8-table submission DB (`servicepulse_v2_clean.db` excludes raw `target_windows` and `reminders` to stay `<20 MB`), computes real buckets automatically when those tables exist, and provides per-customer `mean_response_delay_days` lookup (`Synthetic data; illustrates the method. Not a real customer recommendation.`).
+- **Explanatory Signal-to-Action Mapping (`GET /api/v2/phase-a/playbook` & Customer Profile `WhyActionPanel`):** Maps `Price surprise -> Manager Call`, `Service delay -> Manager Call`, `Repeat cancellations -> One-Tap Rescheduling`, and `Declined work -> Re-offer with inspection photos (Roadmap — no inspection photos available in synthetic V2 DB; $25 Discount fallback)` strictly as a non-overriding explanatory layer.
+- **Win-Back CSV Worklist (`GET /api/v2/recommendations/worklist.csv`):** Offline handoff exporting `customer_id`, `vehicle_id`, `segment`, `risk_category`, `action`, `consent_channels`, `simulated_net_value`, `eligibility_status`, and `never_offered_manager_review`, supporting `action`, `risk_category`, and `segment` filters while enforcing guardrails globally.
+- **Overview vs. Wallet Gap Definitions:** `Customers with a 180-Day Gap Flag, by Category` measures fixed 180-day `cat_gap_*` feature flags (~90% across categories), whereas `Wallet Gap` measures category-specific service intervals (6–48 months).
 
 ### E. Roadmap items (Planned, Not Implemented)
-- Role-based authentication and operational permissions.
-- Full automated signal-to-action override engine (currently explanatory only).
-- CRM and advisor worklist integration, including manager review and task routing.
-- Real dealership data integration and outcome capture (repair orders, reminder logs, consent, and service-completion outcomes).
-- Satisfaction & complaint KPIs and contact-timing recommendations from real dealership data.
+- Role-based access control (RBAC) and operational permissions.
+- CRM and advisor worklist/task-routing integration (offline CSV export only today).
+- Outcomes-back capture from real dealerships (`Recommended Action → Actual Customer Outcome → Outcome Recording → Future Evaluation`).
+- Live satisfaction (CSAT) & complaint KPIs and inspection-photo attachments for declined-work re-offers.
+- Contact-timing send-window recommendations from real dealership reminder data.
 
 - **Pilot Design & Planned Progression (`Pilot Design` page, `GET /api/v2/pilot-design`):** Planning demonstration only (no dealership pilot has been conducted). Using the `33.7%` baseline rate for the primary endpoint (`service completion within 30 days after the due date`), `90:10` unequal allocation, `5%` two-sided significance, and `80%` power, the two-proportion z-test estimates **`22,224`** customers (`20,001` treatment; `2,223` holdout) for `+3 pp` and **`8,117`** customers (`7,305` treatment; `812` holdout) for `+5 pp`. Planned progression: **shadow mode → randomised 90:10 test → closed-loop learning using real pilot outcomes**, subject to safeguards and validation.
 

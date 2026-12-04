@@ -12,9 +12,6 @@ import {
   Activity,
   ClipboardCheck,
   Gauge,
-  ClipboardList,
-  UploadCloud,
-  TrendingUp,
 } from "lucide-react";
 import { api } from "./api/client";
 import type { HealthResponse } from "./types/api";
@@ -30,9 +27,6 @@ import { ModelPerformancePage } from "./pages/ModelPerformancePage";
 import { GovernancePage } from "./pages/GovernancePage";
 import { PilotDesignPage } from "./pages/PilotDesignPage";
 import { PhaseAPage } from "./pages/PhaseAPage";
-import { PilotControlRoomPage } from "./pages/PilotControlRoomPage";
-import { PilotOutcomeUploadPage } from "./pages/PilotOutcomeUploadPage";
-import { PilotImpactAnalyticsPage } from "./pages/PilotImpactAnalyticsPage";
 
 type NavKey =
   | "overview"
@@ -46,10 +40,7 @@ type NavKey =
   | "model-performance"
   | "governance"
   | "pilot-design"
-  | "phase-a"
-  | "pilot-control-room"
-  | "pilot-outcomes"
-  | "pilot-impact";
+  | "phase-a";
 
 const NAV_ITEMS: { key: NavKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { key: "overview", label: "Overview", icon: LayoutDashboard },
@@ -64,9 +55,6 @@ const NAV_ITEMS: { key: NavKey; label: string; icon: React.ComponentType<{ class
   { key: "governance", label: "Data Quality & Risks", icon: Activity },
   { key: "pilot-design", label: "Pilot Design", icon: ClipboardCheck },
   { key: "phase-a", label: "KPIs, Timing & Playbook", icon: Gauge },
-  { key: "pilot-control-room", label: "Pilot: Advisor Worklist", icon: ClipboardList },
-  { key: "pilot-outcomes", label: "Pilot: Outcome Upload", icon: UploadCloud },
-  { key: "pilot-impact", label: "Pilot Impact Analytics", icon: TrendingUp },
 ];
 
 export function App() {
@@ -103,12 +91,6 @@ export function App() {
         return <PilotDesignPage />;
       case "phase-a":
         return <PhaseAPage />;
-      case "pilot-control-room":
-        return <PilotControlRoomPage />;
-      case "pilot-outcomes":
-        return <PilotOutcomeUploadPage />;
-      case "pilot-impact":
-        return <PilotImpactAnalyticsPage />;
     }
   };
 

@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from v2.backend.config import CORS_ORIGINS
-from v2.backend.routers import analytics, customers, health, pilot_control_room
+from v2.backend.routers import analytics, customers, health
 from v2.backend.services.customer_service import get_customer_store
 from v2.backend.services.model_service import load_model_bundle
 from v2.config import V2_ROOT
@@ -49,7 +49,6 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(customers.router)
 app.include_router(analytics.router)
-app.include_router(pilot_control_room.router)
 
 FRONTEND_DIST = V2_ROOT / "frontend" / "dist"
 if (FRONTEND_DIST / "assets").exists():

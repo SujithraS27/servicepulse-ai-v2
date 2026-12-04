@@ -1,7 +1,7 @@
 # ServicePulse AI V2 — Phase 8.1: Independent V1 vs. V2 Evaluation Audit
 
 **Audit Type:** Strictly READ-ONLY Independent Verification  
-**Project Directory:** `C:\Users\sujit\.gemini\antigravity\scratch\servicepulse-ai`  
+**Project Directory:** `<repo>`  
 **Overall Verdict:** **`PASS WITH ISSUES`**  
 **Readiness for Frontend Integration:** **Ready (with documented methodological caveats)**
 

@@ -140,6 +140,15 @@ export interface CustomerDetailResponse {
     contact_cost: number;
     expected_net_incremental_value: number;
   }[];
+  playbook_signal?: {
+    has_signal: boolean;
+    signal_key: string | null;
+    signal_label: string;
+    evidence: string;
+    playbook_action: string | null;
+    associated_action: string;
+    inspection_photo_note: string | null;
+  };
   service_history: ServiceHistoryItem[];
   declined_jobs: DeclinedJobItem[];
   wallet_gaps: WalletCategoryItem[];

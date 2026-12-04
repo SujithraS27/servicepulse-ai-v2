@@ -13,9 +13,11 @@ interface RecommendationsData {
   simulated_note: string;
   items: {
     customer_id: number;
+    vehicle_id?: number;
     name: string;
     dealership_name: string;
     churn_probability: number;
+    risk_category?: string;
     segment: string;
     recommended_action: string;
     display_action: string;
@@ -35,6 +37,8 @@ interface RecommendationsData {
 export const RecommendationsPage: React.FC = () => {
   const [data, setData] = useState<RecommendationsData | null>(null);
   const [actionFilter, setActionFilter] = useState("all");
+  const [riskFilter, setRiskFilter] = useState("all");
+  const [segmentFilter, setSegmentFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<CustomerDetailResponse | null>(null);
@@ -43,12 +47,16 @@ export const RecommendationsPage: React.FC = () => {
     setError(null);
     const qs = new URLSearchParams({ page: String(page), page_size: "12" });
     if (actionFilter !== "all") qs.set("action", actionFilter);
+    if (riskFilter !== "all") qs.set("risk_category", riskFilter);
+    if (segmentFilter !== "all") qs.set("segment", segmentFilter);
     api
       .get<RecommendationsData>(`/recommendations?${qs.toString()}`)
       .then((res) => {
         setData(res);
         if (res.items.length > 0) {
           api.get<CustomerDetailResponse>(`/customers/${res.items[0].customer_id}`).then(setSelectedDetail).catch(() => {});
+        } else {
+          setSelectedDetail(null);
         }
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Error"));
@@ -56,15 +64,27 @@ export const RecommendationsPage: React.FC = () => {
 
   useEffect(() => {
     load();
-  }, [actionFilter, page]);
+  }, [actionFilter, riskFilter, segmentFilter, page]);
 
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (!data) return <LoadingState message="Loading win-back policy queue..." />;
 
   const totalPages = Math.max(1, Math.ceil(data.total / 12));
+  const exportBlockedReason =
+    data.total === 0
+      ? "No matching records in current view."
+      : actionFilter === "none"
+        ? "Filtered to 'No Action' — suppressed rows are excluded from advisor worklists."
+        : segmentFilter === "Sleeping Dogs"
+          ? "Filtered to 'Sleeping Dogs' — all contact suppressed; CSV export contains 0 outreach rows."
+          : null;
 
   const downloadWorklist = () => {
-    const qs = actionFilter !== "all" ? `?action=${encodeURIComponent(actionFilter)}` : "";
+    const qsObj = new URLSearchParams();
+    if (actionFilter !== "all") qsObj.set("action", actionFilter);
+    if (riskFilter !== "all") qsObj.set("risk_category", riskFilter);
+    if (segmentFilter !== "all") qsObj.set("segment", segmentFilter);
+    const qs = qsObj.toString() ? `?${qsObj.toString()}` : "";
     const link = document.createElement("a");
     link.href = `/api/v2/recommendations/worklist.csv${qs}`;
     link.download = "winback_worklist.csv";
@@ -79,19 +99,58 @@ export const RecommendationsPage: React.FC = () => {
         <div>
           <h1 className="text-xl font-semibold text-slate-50">Win-Back Recommendations</h1>
           <p className="text-sm text-slate-400">{data.simulated_note}</p>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Offline CSV handoff for advisor teams (no live CRM integration or automated task writeback implemented; Never-Offered rows include a manager-review tag only).
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter worklist by risk tier"
+            value={riskFilter}
+            onChange={(e) => {
+              setPage(1);
+              setRiskFilter(e.target.value);
+            }}
+            className="rounded-lg border border-navy-600 bg-navy-900 px-2.5 py-1.5 text-xs text-slate-200"
+          >
+            <option value="all">All Risk Tiers</option>
+            <option value="High">High Risk (&gt;65%)</option>
+            <option value="Medium">Medium Risk (30–65%)</option>
+            <option value="Low">Low Risk (&lt;30%)</option>
+          </select>
+          <select
+            aria-label="Filter worklist by uplift segment"
+            value={segmentFilter}
+            onChange={(e) => {
+              setPage(1);
+              setSegmentFilter(e.target.value);
+            }}
+            className="rounded-lg border border-navy-600 bg-navy-900 px-2.5 py-1.5 text-xs text-slate-200"
+          >
+            <option value="all">All Segments</option>
+            <option value="Persuadables">Persuadables</option>
+            <option value="Sure Things">Sure Things</option>
+            <option value="Lost Causes">Lost Causes</option>
+            <option value="Sleeping Dogs">Sleeping Dogs</option>
+          </select>
           <button
             type="button"
             onClick={downloadWorklist}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 transition-colors"
-            title="Exports eligible, consent-compliant contact actions only (excludes Sleeping Dogs, opted-out, and >20/day advisor capacity; manager-review tags do not create tasks)."
+            disabled={exportBlockedReason !== null}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+            title="Exports eligible, consent-compliant contact actions only (excludes none, Sleeping Dogs, opted-out, and >20/day advisor capacity; manager-review tags do not create CRM tasks)."
           >
             <Download className="h-3.5 w-3.5" /> Download worklist (CSV)
           </button>
-          <Badge variant="cyan">{data.total.toLocaleString()} eligible records</Badge>
+          <Badge variant="cyan">{data.total.toLocaleString()} matching records</Badge>
         </div>
       </div>
+
+      {exportBlockedReason && (
+        <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+          {exportBlockedReason}
+        </div>
+      )}
 
       {/* Action Summary Filter Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">

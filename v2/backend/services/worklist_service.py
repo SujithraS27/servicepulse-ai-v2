@@ -89,24 +89,37 @@ def _load_never_offered_map() -> Dict[int, str]:
     return out
 
 
-def get_recommendations_worklist_csv(action: Optional[str] = None) -> str:
-    """Build RFC-4180 CSV worklist for eligible, consent-compliant contact actions only."""
+def get_recommendations_worklist_csv(
+    action: Optional[str] = None,
+    risk_category: Optional[str] = None,
+    segment: Optional[str] = None,
+) -> str:
+    """Build RFC-4180 CSV worklist for eligible, consent-compliant contact actions only.
+
+    Daily advisor capacity (20/day/dealership-date) is enforced across the full Net-Value-sorted
+    queue before optional filter slicing so filtered exports never bypass capacity limits.
+    """
     store = get_customer_store()
     df = store.df.sort_values("estimated_incremental_net_value", ascending=False, kind="mergesort")
-    if action and action != "all":
-        df = df[df["recommended_action"] == action]
 
     never_map = _load_never_offered_map()
     advisor_counts: Dict[Tuple[int, str], int] = defaultdict(int)
+
+    action_filter = action.strip() if action and action.strip().lower() != "all" else None
+    risk_filter = risk_category.strip().lower() if risk_category and risk_category.strip().lower() != "all" else None
+    segment_filter = segment.strip().lower() if segment and segment.strip().lower() != "all" else None
 
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow([
         "customer_id",
-        "action",
+        "vehicle_id",
         "segment",
+        "risk_category",
+        "action",
         "consent_channels",
         "simulated_net_value",
+        "eligibility_status",
         "never_offered_manager_review",
     ])
 
@@ -137,16 +150,40 @@ def get_recommendations_worklist_csv(action: Optional[str] = None) -> str:
         if comp is None or not bool(comp["eligible"]):
             continue
 
-        # Enforce 20-call/day per-dealership capacity cap for advisor_call
+        # Enforce 20-call/day per-dealership capacity cap for advisor_call globally
         if act == "advisor_call":
             cap_key = (int(r["dealership_id"]), str(r["observation_date"]))
             if advisor_counts[cap_key] >= ADVISOR_DAILY_CAPACITY:
                 continue
             advisor_counts[cap_key] += 1
 
+        risk_cat = str(r["risk_category"])
+        if action_filter and act != action_filter:
+            continue
+        if risk_filter and risk_cat.lower() != risk_filter:
+            continue
+        if segment_filter and seg.lower() != segment_filter:
+            continue
+
         cid = int(r["customer_id"])
+        vid = int(r["vehicle_id"])
         sim_nv = round(float(r["estimated_incremental_net_value"]), 2)
+        eligibility_status = (
+            "Eligible (Consent verified; <=20/day advisor cap)"
+            if act == "advisor_call"
+            else "Eligible (Consent & guardrail verified)"
+        )
         review_tag = never_map.get(cid, "")
-        writer.writerow([cid, act, seg, consent_channels, f"{sim_nv:.2f}", review_tag])
+        writer.writerow([
+            cid,
+            vid,
+            seg,
+            risk_cat,
+            act,
+            consent_channels,
+            f"{sim_nv:.2f}",
+            eligibility_status,
+            review_tag,
+        ])
 
     return buf.getvalue()

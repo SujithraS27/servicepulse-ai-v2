@@ -180,10 +180,11 @@ def get_churn_intelligence() -> Dict[str, Any]:
         })
 
     overview = get_executive_overview()
+    tier_thresholds = {"High": ">65%", "Medium": "30–65%", "Low": "<30%"}
     return {
         "note": "Churn probability measures baseline skip risk under reminder-only; it is distinct from treatment uplift.",
         "risk_tiers": [
-            {"tier": t, "count": int(tier_counts.get(t, 0))}
+            {"tier": t, "threshold_label": tier_thresholds[t], "count": int(tier_counts.get(t, 0))}
             for t in ["High", "Medium", "Low"]
         ],
         "risk_histogram": overview["churn_risk_distribution"],
@@ -337,6 +338,8 @@ def get_segments_summary() -> Dict[str, Any]:
 def get_recommendations_queue(
     *,
     action: Optional[str] = None,
+    risk_category: Optional[str] = None,
+    segment: Optional[str] = None,
     page: int = 1,
     page_size: int = 15,
 ) -> Dict[str, Any]:
@@ -354,6 +357,10 @@ def get_recommendations_queue(
         })
 
     sub_df = df if (not action or action == "all") else df[df["recommended_action"] == action]
+    if risk_category and risk_category.lower() != "all":
+        sub_df = sub_df[sub_df["risk_category"].str.lower() == risk_category.strip().lower()]
+    if segment and segment.lower() != "all":
+        sub_df = sub_df[sub_df["segment"].str.lower() == segment.strip().lower()]
     sub_df = sub_df.sort_values("estimated_incremental_net_value", ascending=False, kind="mergesort")
     total = int(len(sub_df))
     start = (page - 1) * page_size
@@ -373,9 +380,11 @@ def get_recommendations_queue(
         exp_contrib = round(comp["p_book_action"] * DEFAULT_ATTEND_RATE * (DEFAULT_SERVICE_MARGIN - comp["discount_cost"]), 2) if act != "none" else round(float(r["p_book_none"]) * DEFAULT_ATTEND_RATE * DEFAULT_SERVICE_MARGIN, 2)
         items.append({
             "customer_id": int(r["customer_id"]),
+            "vehicle_id": int(r["vehicle_id"]),
             "name": str(r["name"] or f"Customer #{int(r['customer_id'])}"),
             "dealership_name": str(r["dealership_name"] or f"Dealership {int(r['dealership_id'])}"),
             "churn_probability": float(r["churn_prob"]),
+            "risk_category": str(r["risk_category"]),
             "segment": str(r["segment"]),
             "recommended_action": act,
             "display_action": ACTION_DISPLAY_NAMES[act],

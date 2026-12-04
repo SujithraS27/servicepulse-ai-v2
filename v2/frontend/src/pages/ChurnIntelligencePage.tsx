@@ -5,7 +5,7 @@ import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
 
 interface ChurnIntelData {
   note: string;
-  risk_tiers: { tier: string; count: number }[];
+  risk_tiers: { tier: string; threshold_label?: string; count: number }[];
   risk_histogram: { bin: string; count: number }[];
   monthly_trends: { month: string; observed_skip_rate: number; predicted_risk: number }[];
   top_risk_drivers: { feature: string; label: string; importance: number }[];
@@ -60,7 +60,9 @@ export const ChurnIntelligencePage: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         {data.risk_tiers.map((t) => (
           <Card key={t.tier} className="p-4">
-            <p className="text-xs uppercase text-slate-400">{t.tier} Risk Tier</p>
+            <p className="text-xs uppercase text-slate-400">
+              {t.tier} Risk Tier {t.threshold_label ? `(${t.threshold_label})` : ""}
+            </p>
             <p className="mt-1 text-2xl font-semibold text-slate-50">{t.count.toLocaleString()}</p>
           </Card>
         ))}
@@ -72,6 +74,10 @@ export const ChurnIntelligencePage: React.FC = () => {
           <p className="text-xs text-slate-400 mt-1">Cal Brier {tm.cal_brier_59?.mean.toFixed(4)} · ECE {tm.ece_59?.mean.toFixed(4)}</p>
         </Card>
       </div>
+
+      <p className="text-xs text-amber-300/90 -mt-3">
+        Tier counts reflect the ~70% skip base rate in the synthetic data and the deck&apos;s proposed 30/65 bands; real dealership bands must be recalibrated in the pilot.
+      </p>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="p-5">

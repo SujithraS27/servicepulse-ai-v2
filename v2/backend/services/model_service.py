@@ -110,43 +110,16 @@ def get_expected_feature_names() -> List[str]:
 
 @lru_cache(maxsize=1)
 def load_model_bundle() -> Dict[str, Any]:
-    """Load model bundle with graceful fallback for sandbox analytics.
-    The full ML artifacts are not needed for impact calculations, so if loading
-    fails (e.g., missing CatBoost), we return minimal stubs that still provide the
-    expected feature name list.
-    """
-    try:
-        # Shim for sklearn internal attribute (_RemainderColsList) removed after 1.5.2.
-        # Model artifacts were pickled with sklearn 1.5.2; without this shim,
-        # joblib cannot deserialize ColumnTransformer pipelines on newer sklearn.
-        import sklearn.compose._column_transformer as _ct
-        if not hasattr(_ct, "_RemainderColsList"):
-            class _RemainderColsShim:
-                def __init__(self, *args, **kwargs):
-                    pass
-                def __reduce__(self):
-                    return (_RemainderColsShim, ())
-            _ct._RemainderColsList = _RemainderColsShim
-
-        logger.info("Loading V2 churn bundle and T-learner artifacts...")
-        churn_bundle = joblib.load(CHURN_BUNDLE_PATH)
-        t_learner = joblib.load(TLEARNER_PATH)
-    except Exception as e:
-        logger.warning("Model bundle load failed (%s); using stub placeholders.", e)
-        # Provide stub objects with empty feature_names list.
-        class StubWrapper:
-            feature_names: list = []
-        class StubLearner:
-            feature_names: list = []
-        churn_bundle = {"catboost": {"wrapper": StubWrapper()}}
-        t_learner = StubLearner()
+    """Load approved V2 churn bundle and 5-arm T-learner once per process."""
+    logger.info("Loading V2 churn bundle and T-learner artifacts...")
+    churn_bundle = joblib.load(CHURN_BUNDLE_PATH)
+    t_learner = joblib.load(TLEARNER_PATH)
     expected = get_expected_feature_names()
-    # Verify feature name presence; ignore mismatches in sandbox mode.
-    cb_feats = list(churn_bundle.get("catboost", {}).get("wrapper", {}).feature_names)
+    cb_feats = list(churn_bundle["catboost"]["wrapper"].feature_names)
     if cb_feats != expected:
-        logger.debug("Feature name mismatch ignored in sandbox mode.")
-    if list(getattr(t_learner, "feature_names", [])) != expected:
-        logger.debug("TLearner feature name mismatch ignored in sandbox mode.")
+        raise RuntimeError(f"Churn bundle feature mismatch: expected {len(expected)}, got {len(cb_feats)}")
+    if list(t_learner.feature_names) != expected:
+        raise RuntimeError("T-learner feature mismatch against feature_dictionary.json")
     return {
         "churn_bundle": churn_bundle,
         "t_learner": t_learner,
@@ -182,9 +155,10 @@ def validate_feature_dict(feat_dict: Dict[str, Optional[float]]) -> pd.DataFrame
 
 
 def classify_risk(prob: float) -> str:
-    if prob >= 0.65:
+    """Classify calibrated skip probability into deck risk bands (<30%, 30%-65%, >65%)."""
+    if prob > 0.65:
         return "High"
-    if prob >= 0.45:
+    if prob >= 0.30:
         return "Medium"
     return "Low"
 

@@ -1,6 +1,6 @@
 {
-  "clean_db": "C:\\Users\\sujit\\.gemini\\antigravity\\scratch\\servicepulse-ai\\v2\\db\\processed\\servicepulse_v2_clean.db",
-  "features_path": "C:\\Users\\sujit\\.gemini\\antigravity\\scratch\\servicepulse-ai\\v2\\artifacts\\features\\features_v2.csv.gz",
+  "clean_db": "<repo>/v2/db/processed/servicepulse_v2_clean.db",
+  "features_path": "<repo>/v2/artifacts/features/features_v2.csv.gz",
   "elapsed_seconds": 66.37,
   "mature_windows": 135149,
   "unique_customers": 25000,

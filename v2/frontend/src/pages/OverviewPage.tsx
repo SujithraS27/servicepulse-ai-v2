@@ -145,7 +145,7 @@ export const OverviewPage: React.FC = () => {
         <Card className="p-5">
           <h2 className="text-sm font-semibold text-slate-200 mb-1">Customers with a 180-Day Gap Flag, by Category</h2>
           <p className="text-xs text-slate-400 mb-3">
-            This chart counts customers with a binary 180-day gap flag by service category. Wallet Gap uses category-specific due intervals and therefore reports a different measure.
+            Counts fixed 180-day binary no-completion flags (<span className="font-mono">cat_gap_*</span> = 1 when no shop completion occurred in the prior 180 days, so 24–48 mo categories read ~90%). Wallet Gap uses category-specific due intervals (6–48 mo) and therefore reports a distinct measure.
           </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -154,7 +154,7 @@ export const OverviewPage: React.FC = () => {
                 <XAxis type="number" stroke="#94a3b8" fontSize={11} />
                 <YAxis dataKey="label" type="category" stroke="#94a3b8" fontSize={11} width={115} />
                 <Tooltip contentStyle={{ backgroundColor: "#0a1124", borderColor: "#233258", color: "#f1f5f9" }} />
-                <Bar dataKey="gap_customers" name="Customers w/ Gap" fill="#2dd4bf" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="gap_customers" name="Customers w/ 180d Flag" fill="#2dd4bf" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -234,6 +234,15 @@ export const OverviewPage: React.FC = () => {
           </div>
         </Card>
       </div>
+
+      <Card className="p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+        <span>
+          <strong className="text-cyan-300">Risk &amp; Operational KPI Coverage:</strong> High Risk displays customers with calibrated skip probability &gt;65% (Medium 30–65%, Low &lt;30%).
+        </span>
+        <span className="text-slate-400">
+          See <strong className="text-slate-200">KPIs, Timing &amp; Playbook</strong> for Wallet Share/Vehicle, Declined-Work Conversion, Opt-Out Guardrail &amp; Pilot-Only CSAT/Complaints.
+        </span>
+      </Card>
     </div>
   );
 };

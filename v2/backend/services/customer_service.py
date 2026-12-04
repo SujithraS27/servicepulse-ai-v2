@@ -10,18 +10,8 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
-# Optional import of SQLAlchemy text function – not required for sandbox analytics.
-try:
-    from sqlalchemy import text
-except ImportError:  # pragma: no cover
-    # Define a fallback placeholder to avoid import errors in environments without SQLAlchemy.
-    def text(sql):  # type: ignore
-        raise NotImplementedError("SQLAlchemy text function is unavailable in this environment.")
-# Optional import of SQLAlchemy Session – not required for sandbox analytics.
-try:
-    from sqlalchemy.orm import Session
-except ImportError:  # pragma: no cover
-    Session = None  # type: ignore
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from v2.backend.config import (
     ADVISOR_DAILY_CAPACITY,
@@ -113,7 +103,7 @@ class CustomerIndexStore:
 
         latest_df["churn_raw_prob"] = np.round(p_raw, 4)
         latest_df["churn_prob"] = np.round(p_cal, 4)
-        latest_df["risk_category"] = [classify_risk(float(p)) for p in p_cal]
+        latest_df["risk_category"] = [classify_risk(float(p)) for p in latest_df["churn_prob"]]
 
         for a in ACTIONS:
             latest_df[f"p_book_{a}"] = np.round(p_book[a], 4)
@@ -225,23 +215,9 @@ class CustomerIndexStore:
 
 @lru_cache(maxsize=1)
 def get_customer_store() -> CustomerIndexStore:
-    """Load a scored CustomerIndexStore for sandbox / impact analytics.
-
-    Builds the customer intelligence index using the original
-    ``CustomerIndexStore.build()`` pipeline, which loads the trained model
-    bundle (CatBoost churn + T-learner), runs ML inference over the features
-    CSV, joins with read-only DB tables, and computes churn probabilities,
-    risk categories, uplift segments, booking probabilities, recommended
-    actions, and incremental net values for every customer.
-    """
     store = CustomerIndexStore()
     store.build()
     return store
-
-
-
-
-
 
 
 def list_customers(
@@ -527,7 +503,46 @@ def get_customer_detail(customer_id: int, db: Session) -> Optional[Dict[str, Any
             "simulated_label": "Simulated estimate (synthetic V2 policy model)",
         },
         "action_comparisons": comps,
+        "playbook_signal": _build_customer_playbook_context(r, len(declined_jobs) > 0),
         "service_history": service_history,
         "declined_jobs": declined_jobs,
         "wallet_gaps": wallet_gaps,
+    }
+
+
+def _build_customer_playbook_context(row: pd.Series, has_declined_jobs: bool) -> Dict[str, Any]:
+    """Attach explanatory signal-to-action mapping without altering Net-Value selection."""
+    from v2.backend.services.phase_a_service import SIGNAL_DEFINITIONS, evaluate_row_playbook_signal
+
+    sig = evaluate_row_playbook_signal(row)
+    by_key = {d["signal_key"]: d for d in SIGNAL_DEFINITIONS}
+    if sig is None:
+        return {
+            "has_signal": False,
+            "signal_key": None,
+            "signal_label": "No specific friction signal triggered",
+            "evidence": "None",
+            "playbook_action": None,
+            "associated_action": "Guided solely by 5-arm T-learner Net Value & guardrails",
+            "inspection_photo_note": (
+                "Inspection photos roadmap placeholder: synthetic V2 DB stores declined service lines without photo attachments."
+                if has_declined_jobs
+                else None
+            ),
+        }
+    meta = by_key.get(sig["signal_key"], {})
+    return {
+        "has_signal": True,
+        "signal_key": sig["signal_key"],
+        "signal_label": meta.get("signal_label", sig["signal_label"]),
+        "evidence": sig["evidence"],
+        "playbook_action": sig["playbook_action"],
+        "associated_action": meta.get(
+            "associated_action", ACTION_DISPLAY_NAMES.get(sig["playbook_action"], sig["playbook_action"])
+        ),
+        "inspection_photo_note": (
+            "Inspection photos roadmap placeholder: no inspection photos stored in synthetic V2 DB; runtime uses Discount/Reminder fallback."
+            if (has_declined_jobs or sig["signal_key"] == "declined_job_still_due")
+            else None
+        ),
     }

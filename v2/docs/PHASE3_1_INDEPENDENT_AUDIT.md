@@ -83,5 +83,5 @@
 ---
 
 ### 8. Final Verification & V1 Preservation — **PASS**
-- **V2 Test Suite**: `C:\Users\sujit\.gemini\antigravity\scratch\servicepulse-ai\.venv\Scripts\python.exe -m pytest v2/tests/ -v` → **20 passed in 34.38s** (`10` Phase 2/2.1 tests + `10` Phase 3/3.1 tests, 0 failures, 0 skipped).
+- **V2 Test Suite**: `<repo>/.venv/Scripts/python.exe -m pytest v2/tests/ -v` → **20 passed in 34.38s** (`10` Phase 2/2.1 tests + `10` Phase 3/3.1 tests, 0 failures, 0 skipped).
 - **V1 Preservation**: Zero V1 files modified (`artifacts/`, `backend/`, `data/`, `frontend/`, `tests/`, `PLAN.md`, `README.md` untouched).

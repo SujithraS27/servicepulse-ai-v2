@@ -30,7 +30,7 @@ No tests were deleted, skipped, or weakened; no datasets, metrics, predictions, 
 - Built: `servicepulse-ai-v2-submission.zip` (`187` files, **`106.27 MB`** / `111,436,597` bytes)
 - Copied to: `D:\Downloads\servicepulse-ai-v2-submission.zip` (`111,436,597` bytes)
 
-### B. Main Repository Pytest (`C:\Users\sujit\.gemini\antigravity\scratch\servicepulse-ai`)
+### B. Main Repository Pytest (`<repo>`)
 - Command: `.\.venv\Scripts\python.exe -m pytest v2/tests -v`
 - Result: **`63 passed, 246 warnings in 114.79s`** (`0` failed, `0` skipped, `0` errors)
 

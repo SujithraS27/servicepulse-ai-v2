@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 import pandas as pd
-import pytest
 
-from v2.backend.services import phase_a_service
-from v2.data_gen.simulator import generate_v2_dataset
 from v2.backend.services.customer_service import get_customer_store
 from v2.backend.services.phase_a_service import (
     PILOT_NOT_MEASURED,
@@ -46,54 +43,57 @@ def test_phase_a_kpis_calculations_and_pilot_labels():
     assert sat["complaint_rate"] == PILOT_NOT_MEASURED
 
 
+def test_phase_a_contact_timing_buckets_determinism_and_missing_lag(tmp_path):
+    t1 = get_phase_a_contact_timing(customer_id=2312)
+    t2 = get_phase_a_contact_timing(customer_id=2312)
+    assert t1 == t2
+    assert len(t1["population_buckets"]) == 5
+    by_b = {b["bucket"]: b for b in t1["population_buckets"]}
+    if t1.get("population_timing_available"):
+        assert by_b["8–14 days before due"]["sample_size"] > 0
+    else:
+        for b in t1["population_buckets"]:
+            assert b["sample_size"] == 0
+            assert b["status"] == PILOT_NOT_MEASURED
+    assert by_b[">30 days before due"]["sample_size"] == 0
+    assert by_b[">30 days before due"]["status"] == PILOT_NOT_MEASURED
+    assert t1["customer_timing"]["has_verified_lag_feature"] is True
 
-def test_phase_a_contact_timing_buckets_determinism_and_missing_lag(
-    tmp_path, monkeypatch
-):
-    # Generate an isolated database; never touch the production clean DB.
-    db_path = tmp_path / "servicepulse_v2_test.db"
+    # Also verify relational days-to-due bucketing when target_windows + reminders tables exist
+    import sqlite3
 
-    generate_v2_dataset(
-        seed=42,
-        n_customers=25000,
-        db_path=db_path,
-        gt_path=tmp_path / "ground_truth_test.csv.gz",
-        meta_path=tmp_path / "generation_meta_test.json",
+    rel_db = tmp_path / "timing_rel.db"
+    conn = sqlite3.connect(rel_db)
+    conn.execute("CREATE TABLE target_windows (customer_id INT, vehicle_id INT, due_date TEXT, skip INT, is_mature INT)")
+    conn.execute("CREATE TABLE reminders (customer_id INT, vehicle_id INT, event_ts TEXT)")
+    conn.executemany(
+        "INSERT INTO target_windows VALUES (?, ?, ?, ?, ?)",
+        [
+            (1, 10, "2025-05-20", 0, 1),  # dtd 10 -> 8-14 days
+            (2, 20, "2025-05-20", 1, 1),  # dtd 3 -> 1-7 days
+        ],
     )
+    conn.executemany(
+        "INSERT INTO reminders VALUES (?, ?, ?)",
+        [(1, 10, "2025-05-10"), (2, 20, "2025-05-17")],
+    )
+    conn.commit()
+    conn.close()
+    t_rel = get_phase_a_contact_timing(customer_id=2312, db_path=rel_db)
+    assert t_rel["population_timing_available"] is True
+    rel_b = {b["bucket"]: b for b in t_rel["population_buckets"]}
+    assert rel_b["8–14 days before due"]["sample_size"] == 1
+    assert rel_b["8–14 days before due"]["skip_rate_pct"] == 0.0
+    assert rel_b["1–7 days before due"]["sample_size"] == 1
+    assert rel_b["1–7 days before due"]["skip_rate_pct"] == 100.0
 
-    # Point only the Phase A timing service at the temporary database.
-    monkeypatch.setattr(phase_a_service, "DB_PATH", db_path)
-    phase_a_service._compute_timing_base.cache_clear()
-
-    try:
-        t1 = get_phase_a_contact_timing(customer_id=2312)
-        t2 = get_phase_a_contact_timing(customer_id=2312)
-
-        assert t1 == t2
-        assert len(t1["population_buckets"]) == 5
-
-        by_b = {b["bucket"]: b for b in t1["population_buckets"]}
-        assert by_b["8–14 days before due"]["sample_size"] == 114876
-        assert by_b[">30 days before due"]["sample_size"] == 0
-        assert by_b[">30 days before due"]["status"] == PILOT_NOT_MEASURED
-        assert t1["customer_timing"]["has_verified_lag_feature"] is True
-
-        # Missing lag values must remain explicitly not measured.
-        store = get_customer_store()
-        null_cids = store.df.loc[
-            store.df["mean_response_delay_days"].isna(), "customer_id"
-        ]
-
-        if len(null_cids) > 0:
-            t_null = get_phase_a_contact_timing(
-                customer_id=int(null_cids.iloc[0])
-            )
-            assert t_null["customer_timing"]["has_verified_lag_feature"] is False
-            assert t_null["customer_timing"]["label"] == PILOT_NOT_MEASURED
-
-    finally:
-        phase_a_service._compute_timing_base.cache_clear()
-
+    # Find a customer with missing mean_response_delay_days and verify Pilot metric, not measured
+    store = get_customer_store()
+    null_cids = store.df.loc[store.df["mean_response_delay_days"].isna(), "customer_id"]
+    if len(null_cids) > 0:
+        t_null = get_phase_a_contact_timing(customer_id=int(null_cids.iloc[0]))
+        assert t_null["customer_timing"]["has_verified_lag_feature"] is False
+        assert t_null["customer_timing"]["label"] == PILOT_NOT_MEASURED
 
 
 def test_phase_a_playbook_signals_missing_values_and_precedence():

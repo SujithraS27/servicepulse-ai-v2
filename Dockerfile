@@ -17,7 +17,6 @@ COPY v2/requirements_v2.txt /app/v2/requirements_v2.txt
 RUN pip install --no-cache-dir -r /app/v2/requirements_v2.txt
 
 COPY v2/ /app/v2/
-RUN python -c "import tarfile, os; p='/app/v2/db/servicepulse_v2.db.tar.gz'; tarfile.open(p, 'r:gz').extractall('/app/v2/db'); os.remove(p)"
 COPY artifacts/closed_loop/ /app/artifacts/closed_loop/
 COPY --from=frontend-builder /app/v2/frontend/dist /app/v2/frontend/dist
 

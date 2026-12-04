@@ -136,9 +136,9 @@ export const CustomerIntelligencePage: React.FC = () => {
             className="rounded-lg border border-navy-600 bg-navy-950 px-3 py-1.5 text-sm text-slate-200"
           >
             <option value="all">All Risk Tiers</option>
-            <option value="High">High Risk (&ge;65%)</option>
-            <option value="Medium">Medium Risk (45–64%)</option>
-            <option value="Low">Low Risk (&lt;45%)</option>
+            <option value="High">High Risk (&gt;65%)</option>
+            <option value="Medium">Medium Risk (30–65%)</option>
+            <option value="Low">Low Risk (&lt;30%)</option>
           </select>
           <select
             value={dealerFilter}

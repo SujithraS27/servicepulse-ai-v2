@@ -83,6 +83,7 @@ interface PlaybookResponse {
     features: string;
     rule: string;
     playbook_action: string;
+    associated_action?: string;
     deck_note: string;
   }[];
   signal_counts: Record<string, number>;
@@ -389,6 +390,25 @@ export const PhaseAPage: React.FC = () => {
             </p>
           </div>
           <Badge variant="cyan">{playbook.total_tagged.toLocaleString()} tagged customers · heuristic signal tags; low thresholds; not findings</Badge>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+          {[
+            { sig: "Price surprise", act: "Manager Call (Advisor Call arm)", note: "completed_line_price_surprise_rate > 0" },
+            { sig: "Service delay", act: "Manager Call (Advisor Call arm)", note: "ro_delay_rate >= 0.50 or dealership_avg_delay_14d >= 0.40" },
+            { sig: "Repeat cancellations", act: "One-Tap Rescheduling (Proof + Flex Slot)", note: "cancellation_rate >= 0.25 or no-show/reschedule" },
+            {
+              sig: "Declined work + inspection evidence",
+              act: "Re-offer w/ inspection photos (Roadmap — no photos stored; $25 Discount fallback)",
+              note: "declined_job_value_total > 0",
+            },
+          ].map((m) => (
+            <div key={m.sig} className="rounded-lg border border-navy-700/70 bg-navy-950/75 p-2.5 space-y-1">
+              <div className="font-semibold text-cyan-300">{m.sig}</div>
+              <div className="text-slate-100">{m.act}</div>
+              <div className="text-[11px] font-mono text-slate-400">{m.note}</div>
+            </div>
+          ))}
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs">

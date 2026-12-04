@@ -89,7 +89,7 @@ v2/
 ## 4. Live Browser Evidence & Known Limitations
 
 - **Verified Live Screenshots (Browser Subagent):**
-  - `final_step_36.png`: `C:\Users\sujit\.gemini\antigravity\brain\e3a3daa9-059e-4264-830e-8e96e39718a5\browser_evidence\fa513720-4004-43f3-ae78-f8388bc87544\final_step_36.png`
+  - `final_step_36.png`: `<artifacts>/browser_evidence/fa513720-4004-43f3-ae78-f8388bc87544/final_step_36.png`
 - **Known Limitations:**
   1. All uplift, segment, policy-replay, and revenue-recovery figures are **simulated** on synthetic V2 data, not randomized real-world dealership outcomes.
   2. `Top Global Churn Risk Drivers` horizontal bar chart in Recharts skips alternating Y-axis labels at default height; all 12 drivers remain accessible via tooltip.
@@ -101,7 +101,7 @@ v2/
 
 ```powershell
 # 1. Activate Python 3.11 virtual environment
-cd C:\Users\sujit\.gemini\antigravity\scratch\servicepulse-ai
+cd <repo>
 .\.venv\Scripts\Activate.ps1
 
 # 2. Backend dependencies (already installed in .venv; verify if needed)
@@ -111,16 +111,16 @@ pip install -r v2\requirements_v2.txt
 .\.venv\Scripts\python.exe -m uvicorn v2.backend.main:app --host 127.0.0.1 --port 8001
 
 # 4. Install frontend dependencies & start React app (port 5174, in a second terminal)
-cd C:\Users\sujit\.gemini\antigravity\scratch\servicepulse-ai\v2\frontend
+cd <repo>\v2\frontend
 npm install
 npm run dev
 
 # 5. Run full V2 test suite
-cd C:\Users\sujit\.gemini\antigravity\scratch\servicepulse-ai
+cd <repo>
 .\.venv\Scripts\python.exe -m pytest v2/tests/ -v
 
 # 6. Typecheck & build frontend
-cd C:\Users\sujit\.gemini\antigravity\scratch\servicepulse-ai\v2\frontend
+cd <repo>\v2\frontend
 npm run typecheck
 npm run build
 ```
