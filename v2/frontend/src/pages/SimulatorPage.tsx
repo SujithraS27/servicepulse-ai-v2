@@ -41,12 +41,40 @@ export const SimulatorPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const buildDeckExampleResponse = (): SimulatorResponse => {
-    const pRem = 0.28;
-    const arms: { action: string; display_action: string; p: number; dCost: number; cCost: number }[] = [
-      { action: "reminder", display_action: "Reminder Only", p: pRem, dCost: 0, cCost: 0 },
-      { action: "proof_flex_slot", display_action: "Proof + Flexible Slot", p: 0.56, dCost: 0, cCost: 2 },
-      { action: "discount", display_action: `Discount ($${discountCost})`, p: 0.5, dCost: discountCost, cCost: 0 },
-      { action: "advisor_call", display_action: "Advisor Call", p: 0.48, dCost: 0, cCost: 8 },
+    const pRem = 0.35;
+    const arms: { action: string; display_action: string; p: number; dCost: number; cCost: number; note: string }[] = [
+      {
+        action: "reminder",
+        display_action: "Reminder Only",
+        p: pRem,
+        dCost: 0,
+        cCost: 0,
+        note: "Illustrative slide-4 scenario (P(book)=35%, illustrative booking probabilities from deck slide 4)",
+      },
+      {
+        action: "proof_flex_slot",
+        display_action: "Proof + Flexible Slot",
+        p: 0.52,
+        dCost: 0,
+        cCost: 2,
+        note: "Illustrative slide-4 scenario (P(book)=52%, illustrative booking probabilities from deck slide 4)",
+      },
+      {
+        action: "discount",
+        display_action: `Discount ($${discountCost})`,
+        p: 0.58,
+        dCost: discountCost,
+        cCost: 0,
+        note: "Illustrative slide-4 scenario (P(book)=58%, illustrative booking probabilities from deck slide 4)",
+      },
+      {
+        action: "advisor_call",
+        display_action: "Advisor Call (Extra Illustrative)",
+        p: 0.48,
+        dCost: 0,
+        cCost: 8,
+        note: "Extra illustrative value (not on deck slide 4; P(book)=48%)",
+      },
     ];
     const all_actions: SimActionComparison[] = arms.map((arm) => {
       const nv = arm.p * attendRate * (margin - arm.dCost) - pRem * attendRate * margin - arm.cCost;
@@ -54,7 +82,7 @@ export const SimulatorPage: React.FC = () => {
         action: arm.action,
         display_action: arm.display_action,
         eligible: true,
-        eligibility_reason: `Illustrative slide-4 scenario (P(book)=${(arm.p * 100).toFixed(0)}%, illustrative booking probabilities from deck slide 4)`,
+        eligibility_reason: arm.note,
         p_book_action: arm.p,
         p_book_reminder: pRem,
         attend_rate: attendRate,
@@ -126,7 +154,7 @@ export const SimulatorPage: React.FC = () => {
           onClick={() => {
             setIsDeckPreset(true);
             setAction("proof_flex_slot");
-            setDiscountCost(12);
+            setDiscountCost(25);
             setAttendRate(0.8);
             setMargin(120);
           }}
@@ -175,7 +203,7 @@ export const SimulatorPage: React.FC = () => {
           </div>
           <div>
             <label className="block text-xs text-slate-400 mb-1">
-              Discount Amount ($){isDeckPreset ? " · 10% = $12" : ""}
+              Discount Amount ($){isDeckPreset ? " · $25 discount" : ""}
             </label>
             <input
               type="number"
@@ -230,7 +258,7 @@ export const SimulatorPage: React.FC = () => {
             <p className="mt-2 font-mono text-xs text-slate-400">Formula: {res.formula}</p>
             {isDeckPreset && (
               <p className="mt-1.5 text-xs text-amber-200/90">
-                Using illustrative booking probabilities from deck slide 4 (Reminder 28%, Proof+Slot 56%, Discount 50%, Advisor Call 48%); adjust Margin, Discount ($12 = 10% of $120 vs. $25 canonical), and Attendance above to recompute net value live.
+                Using illustrative booking probabilities from deck slide 4 (Reminder 35%, Proof+Slot 52%, Discount 58%) plus Advisor Call (48%, extra illustrative value); adjust Margin, $25 discount, and Attendance above to recompute net value live.
               </p>
             )}
           </Card>
