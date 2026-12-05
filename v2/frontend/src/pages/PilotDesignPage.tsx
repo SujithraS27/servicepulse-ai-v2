@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ClipboardCheck } from "lucide-react";
 import { api } from "../api/client";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
+import { fmtInt } from "../utils/format";
 
 interface BalanceRow {
   group: string;
@@ -33,6 +34,9 @@ interface PilotDesignData {
   benchmarks: {
     plus_3pp: SampleSizeResult;
     plus_5pp: SampleSizeResult;
+    per_dealership_n?: number;
+    n_dealerships?: number;
+    single_dealer_achievable_mde_pp?: number;
     discrepancy_note: string;
   };
   randomisation_preview: {
@@ -179,19 +183,19 @@ export const PilotDesignPage: React.FC = () => {
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3">
             <div className="text-[11px] uppercase text-slate-400">Treatment Group (90%)</div>
             <div className="text-xl font-mono font-semibold text-cyan-300 mt-1">
-              {data.sample_size.treatment_n.toLocaleString()}
+              {fmtInt(data.sample_size.treatment_n)}
             </div>
           </div>
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3">
             <div className="text-[11px] uppercase text-slate-400">Holdout Group (10%)</div>
             <div className="text-xl font-mono font-semibold text-teal-300 mt-1">
-              {data.sample_size.holdout_n.toLocaleString()}
+              {fmtInt(data.sample_size.holdout_n)}
             </div>
           </div>
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3">
             <div className="text-[11px] uppercase text-slate-400">Total Required Sample</div>
             <div className="text-xl font-mono font-semibold text-slate-100 mt-1">
-              {data.sample_size.total_n.toLocaleString()}
+              {fmtInt(data.sample_size.total_n)}
             </div>
           </div>
         </div>
@@ -205,7 +209,13 @@ export const PilotDesignPage: React.FC = () => {
           </div>
           <div>
             <strong>Reference Benchmarks (p₀={data.sample_size.baseline_rate.toFixed(3)}, α={data.sample_size.alpha}, power={data.sample_size.power}):</strong>{" "}
-            +3 pp requires <span className="font-mono text-cyan-300">{data.benchmarks.plus_3pp.total_n.toLocaleString()}</span> ({data.benchmarks.plus_3pp.treatment_n.toLocaleString()} treat / {data.benchmarks.plus_3pp.holdout_n.toLocaleString()} holdout); +5 pp requires <span className="font-mono text-cyan-300">{data.benchmarks.plus_5pp.total_n.toLocaleString()}</span> ({data.benchmarks.plus_5pp.treatment_n.toLocaleString()} treat / {data.benchmarks.plus_5pp.holdout_n.toLocaleString()} holdout).
+            +3 pp requires <span className="font-mono text-cyan-300">{fmtInt(data.benchmarks.plus_3pp.total_n)}</span> ({fmtInt(data.benchmarks.plus_3pp.treatment_n)} treat / {fmtInt(data.benchmarks.plus_3pp.holdout_n)} holdout); +5 pp requires <span className="font-mono text-cyan-300">{fmtInt(data.benchmarks.plus_5pp.total_n)}</span> ({fmtInt(data.benchmarks.plus_5pp.treatment_n)} treat / {fmtInt(data.benchmarks.plus_5pp.holdout_n)} holdout).
+          </div>
+          <div className="text-amber-300">
+            <strong>Single-Dealership Constraint:</strong> Per-dealership customers ≈{" "}
+            <span className="font-mono">{fmtInt(data.benchmarks.per_dealership_n ?? 5000)}</span> ({fmtInt(data.randomisation_preview.total_customers)} / {data.benchmarks.n_dealerships ?? 5}). For +3 pp this requires{" "}
+            <span className="font-mono">{fmtInt(data.benchmarks.plus_3pp.total_n)}</span>; use all {data.benchmarks.n_dealerships ?? 5} dealerships or a larger MDE. With 1 dealership (~{fmtInt(data.benchmarks.per_dealership_n ?? 5000)} customers, 90:10 split, p₀={data.sample_size.baseline_rate.toFixed(3)}, α={data.sample_size.alpha}, power={data.sample_size.power}), the achievable MDE is{" "}
+            <span className="font-mono font-semibold">+{(data.benchmarks.single_dealer_achievable_mde_pp ?? 6.4).toFixed(2)} pp</span>.
           </div>
           <div className="text-slate-400">{data.benchmarks.discrepancy_note}</div>
         </div>
@@ -233,15 +243,15 @@ export const PilotDesignPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div className="rounded bg-navy-950/70 border border-navy-700/60 p-3">
             <div className="text-slate-400">Preview Pool</div>
-            <div className="font-mono text-lg text-slate-100">{data.randomisation_preview.total_customers.toLocaleString()}</div>
+            <div className="font-mono text-lg text-slate-100">{fmtInt(data.randomisation_preview.total_customers)}</div>
           </div>
           <div className="rounded bg-navy-950/70 border border-navy-700/60 p-3">
             <div className="text-slate-400">Simulated Treatment ({data.randomisation_preview.treatment_pct}%)</div>
-            <div className="font-mono text-lg text-cyan-300">{data.randomisation_preview.treatment_n.toLocaleString()}</div>
+            <div className="font-mono text-lg text-cyan-300">{fmtInt(data.randomisation_preview.treatment_n)}</div>
           </div>
           <div className="rounded bg-navy-950/70 border border-navy-700/60 p-3">
             <div className="text-slate-400">Simulated Holdout ({data.randomisation_preview.holdout_pct}%)</div>
-            <div className="font-mono text-lg text-teal-300">{data.randomisation_preview.holdout_n.toLocaleString()}</div>
+            <div className="font-mono text-lg text-teal-300">{fmtInt(data.randomisation_preview.holdout_n)}</div>
           </div>
         </div>
 
@@ -266,8 +276,8 @@ export const PilotDesignPage: React.FC = () => {
                   {grp.rows.map((r) => (
                     <tr key={r.group}>
                       <td className="py-1 text-slate-200">{r.group}</td>
-                      <td className="py-1 text-right font-mono text-cyan-300">{r.treatment_n.toLocaleString()}</td>
-                      <td className="py-1 text-right font-mono text-teal-300">{r.holdout_n.toLocaleString()}</td>
+                      <td className="py-1 text-right font-mono text-cyan-300">{fmtInt(r.treatment_n)}</td>
+                      <td className="py-1 text-right font-mono text-teal-300">{fmtInt(r.holdout_n)}</td>
                       <td className="py-1 text-right font-mono text-slate-300">
                         {r.treatment_pct.toFixed(1)}/{r.holdout_pct.toFixed(1)}
                       </td>

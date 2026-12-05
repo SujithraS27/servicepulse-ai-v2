@@ -17,6 +17,7 @@ import {
 import { Users, AlertTriangle, DollarSign, TrendingUp, CheckCircle, Sparkles } from "lucide-react";
 import { api } from "../api/client";
 import { Card, ErrorState, LoadingState, StatCard } from "../components/ui";
+import { fmtInt, fmtUsd } from "../utils/format";
 
 interface OverviewData {
   kpis: {
@@ -72,31 +73,31 @@ export const OverviewPage: React.FC = () => {
 
       {/* 6 KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        <StatCard label="Total Customers" value={kpis.total_customers.toLocaleString()} icon={<Users className="h-4 w-4" />} />
+        <StatCard label="Total Customers" value={fmtInt(kpis.total_customers)} icon={<Users className="h-4 w-4" />} />
         <StatCard
           label="High-Risk Customers"
-          value={kpis.high_risk_customers.toLocaleString()}
-          sublabel={`${((kpis.high_risk_customers / Math.max(1, kpis.total_customers)) * 100).toFixed(1)}% of base`}
+          value={fmtInt(kpis.high_risk_customers)}
+          sublabel={`${((kpis.high_risk_customers / Math.max(1, kpis.total_customers)) * 100).toFixed(1)}% (>65% band)`}
           icon={<AlertTriangle className="h-4 w-4 text-rose-400" />}
         />
         <StatCard
           label="Revenue at Risk"
-          value={`$${Math.round(kpis.predicted_revenue_at_risk).toLocaleString()}`}
+          value={fmtUsd(kpis.predicted_revenue_at_risk, 0)}
           sublabel="Risk-weighted invoice"
           icon={<DollarSign className="h-4 w-4 text-amber-400" />}
           simulated
         />
         <StatCard
           label="Recoverable Net Value"
-          value={`$${Math.round(kpis.potential_recoverable_revenue).toLocaleString()}`}
+          value={fmtUsd(kpis.potential_recoverable_revenue, 0)}
           sublabel="Override-3 uplift policy"
           icon={<TrendingUp className="h-4 w-4 text-cyan-400" />}
           simulated
         />
         <StatCard
-          label="Sim. Won-Back"
-          value={kpis.simulated_won_back_customers.toLocaleString()}
-          sublabel="Incremental completions"
+          label="Sim. Won-Back (Expected)"
+          value={fmtInt(kpis.simulated_won_back_customers)}
+          sublabel="Full pop. expected completions*"
           icon={<Sparkles className="h-4 w-4 text-teal-400" />}
           simulated
         />
@@ -107,6 +108,10 @@ export const OverviewPage: React.FC = () => {
           icon={<CheckCircle className="h-4 w-4 text-emerald-400" />}
         />
       </div>
+
+      <p className="text-xs text-amber-300/90 -mt-3">
+        Synthetic data has ~70% skip base rate, so the &gt;65% band is large (66.6%). Deck funnel (20%) is an illustrative example; real bands must be recalibrated in the pilot. *Headline won-back ({fmtInt(kpis.simulated_won_back_customers)} full-population expected) differs from 5-Policy Replay (888 on 24,737 test windows) and Closed Loop (743.4 ± 144.0 5-seed mean across 90% policy arms).
+      </p>
 
       {/* Charts Grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -221,8 +226,8 @@ export const OverviewPage: React.FC = () => {
                   <div className="flex justify-between text-xs">
                     <span className="text-slate-200">{f.stage}</span>
                     <span className="font-mono text-cyan-300">
-                      {f.scaled_per_1000.toLocaleString()} / 1,000{" "}
-                      <span className="text-slate-400">({f.actual_count.toLocaleString()} actual)</span>
+                      {fmtInt(f.scaled_per_1000)} / 1,000{" "}
+                      <span className="text-slate-400">({fmtInt(f.actual_count)} actual)</span>
                     </span>
                   </div>
                   <div className="h-2 w-full rounded bg-navy-950">
@@ -237,7 +242,7 @@ export const OverviewPage: React.FC = () => {
 
       <Card className="p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
         <span>
-          <strong className="text-cyan-300">Risk &amp; Operational KPI Coverage:</strong> High Risk displays customers with calibrated skip probability &gt;65% (Medium 30–65%, Low &lt;30%).
+          <strong className="text-cyan-300">Risk &amp; Operational KPI Coverage:</strong> High Risk displays customers with calibrated skip probability &gt;65% (Medium 30–65%, Low &lt;30%). Deck slide 5 funnel is illustrative; prototype figures come from the synthetic simulator.
         </span>
         <span className="text-slate-400">
           See <strong className="text-slate-200">KPIs, Timing &amp; Playbook</strong> for Wallet Share/Vehicle, Declined-Work Conversion, Opt-Out Guardrail &amp; Pilot-Only CSAT/Complaints.

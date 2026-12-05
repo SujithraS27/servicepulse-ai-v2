@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { CustomerListItem } from "../types/api";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
+import { fmtUsd } from "../utils/format";
 
 interface SimActionComparison {
   action: string;
@@ -34,9 +35,48 @@ export const SimulatorPage: React.FC = () => {
   const [discountCost, setDiscountCost] = useState<number>(25);
   const [attendRate, setAttendRate] = useState<number>(0.8);
   const [margin, setMargin] = useState<number>(120);
+  const [isDeckPreset, setIsDeckPreset] = useState<boolean>(false);
   const [res, setRes] = useState<SimulatorResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const buildDeckExampleResponse = (): SimulatorResponse => {
+    const pRem = 0.28;
+    const arms: { action: string; display_action: string; p: number; dCost: number; cCost: number }[] = [
+      { action: "reminder", display_action: "Reminder Only", p: pRem, dCost: 0, cCost: 0 },
+      { action: "proof_flex_slot", display_action: "Proof + Flexible Slot", p: 0.56, dCost: 0, cCost: 2 },
+      { action: "discount", display_action: "Discount ($25)", p: 0.5, dCost: discountCost, cCost: 0 },
+      { action: "advisor_call", display_action: "Advisor Call", p: 0.48, dCost: 0, cCost: 8 },
+    ];
+    const all_actions: SimActionComparison[] = arms.map((arm) => {
+      const nv = arm.p * attendRate * (margin - arm.dCost) - pRem * attendRate * margin - arm.cCost;
+      return {
+        action: arm.action,
+        display_action: arm.display_action,
+        eligible: true,
+        eligibility_reason: "Illustrative slide-4 scenario (SMS/Email/Call assumed active)",
+        p_book_action: arm.p,
+        p_book_reminder: pRem,
+        attend_rate: attendRate,
+        incremental_completions: Number(((arm.p - pRem) * attendRate).toFixed(4)),
+        discount_cost: arm.dCost,
+        contact_cost: arm.cCost,
+        expected_net_incremental_value: Number(nv.toFixed(2)),
+      };
+    });
+    const best = all_actions.reduce((a, b) =>
+      b.expected_net_incremental_value > a.expected_net_incremental_value ? b : a
+    );
+    return {
+      customer_id: 0,
+      customer_name: "Slide 4 Hypothetical (Risk 72% · Declined Front Brakes · Price-Sensitive)",
+      selected_action: best.action,
+      selected_result: best,
+      all_actions,
+      formula: "NV(a) = P(book|a) × attend × (margin − discount) − P(book|reminder) × attend × margin − contact_cost",
+      simulated_label: "Illustrative hypothetical, not a dataset customer",
+    };
+  };
 
   useEffect(() => {
     api
@@ -49,6 +89,10 @@ export const SimulatorPage: React.FC = () => {
   }, []);
 
   const runSim = () => {
+    if (isDeckPreset) {
+      setRes(buildDeckExampleResponse());
+      return;
+    }
     setLoading(true);
     setError(null);
     api
@@ -65,16 +109,35 @@ export const SimulatorPage: React.FC = () => {
   };
 
   useEffect(() => {
-    if (customerId > 0) runSim();
-  }, [customerId, action, discountCost, attendRate, margin]);
+    if (isDeckPreset || customerId > 0) runSim();
+  }, [isDeckPreset, customerId, action, discountCost, attendRate, margin]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-50">What-If Intervention Simulator</h1>
-        <p className="text-sm text-slate-400">
-          Evaluate Override-3 incremental net value across all 4 interventions. Booking probability is simulated by the T-learner and is not causal proof.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-semibold text-slate-50">What-If Intervention Simulator</h1>
+          <p className="text-sm text-slate-400">
+            Evaluate Override-3 incremental net value across all 4 interventions. Booking probability is simulated by the T-learner and is not causal proof.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setIsDeckPreset(true);
+            setAction("proof_flex_slot");
+            setDiscountCost(25);
+            setAttendRate(0.8);
+            setMargin(120);
+          }}
+          className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+            isDeckPreset
+              ? "border-amber-400 bg-amber-500/15 text-amber-200"
+              : "border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20"
+          }`}
+        >
+          Deck example (illustrative)
+        </button>
       </div>
 
       <Card className="p-5">
@@ -83,7 +146,10 @@ export const SimulatorPage: React.FC = () => {
             <label className="block text-xs text-slate-400 mb-1">Customer</label>
             <select
               value={customerId}
-              onChange={(e) => setCustomerId(Number(e.target.value))}
+              onChange={(e) => {
+                setIsDeckPreset(false);
+                setCustomerId(Number(e.target.value));
+              }}
               className="w-full truncate rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-sm text-slate-100"
             >
               {candidates.map((c) => (
@@ -171,7 +237,7 @@ export const SimulatorPage: React.FC = () => {
                     <Badge variant={a.eligible ? "teal" : "high"}>{a.eligible ? "Eligible" : "Blocked"}</Badge>
                   </div>
                   <p className="text-2xl font-mono font-semibold text-cyan-300">
-                    ${a.expected_net_incremental_value.toFixed(2)}
+                    {fmtUsd(a.expected_net_incremental_value)}
                   </p>
                   <div className="space-y-1 text-xs text-slate-300 pt-2 border-t border-navy-700/60">
                     <div className="flex justify-between">

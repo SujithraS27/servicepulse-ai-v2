@@ -1,5 +1,6 @@
 import React from "react";
 import type { CustomerDetailResponse } from "../types/api";
+import { fmtUsd } from "../utils/format";
 import { Badge } from "./ui";
 
 interface Props {
@@ -56,7 +57,7 @@ export const WhyActionPanel: React.FC<Props> = ({ detail }) => {
                   {c.display_action}
                 </span>
                 <span className="font-mono text-slate-200">
-                  {up >= 0 ? "+" : ""}{up.toFixed(1)} pp · ${c.expected_net_incremental_value.toFixed(2)}
+                  {up >= 0 ? "+" : ""}{up.toFixed(1)} pp · {fmtUsd(c.expected_net_incremental_value)}
                 </span>
               </div>
             );
@@ -81,7 +82,7 @@ export const WhyActionPanel: React.FC<Props> = ({ detail }) => {
                 {" − "}
                 ${chosen.contact_cost.toFixed(2)}
                 {" = "}
-                <strong className="text-cyan-300">${chosen.expected_net_incremental_value.toFixed(2)}</strong>
+                <strong className="text-cyan-300">{fmtUsd(chosen.expected_net_incremental_value)}</strong>
               </span>
             )}
           </div>

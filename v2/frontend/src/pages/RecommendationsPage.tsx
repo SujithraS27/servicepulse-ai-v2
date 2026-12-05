@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import type { CustomerDetailResponse } from "../types/api";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
 import { WhyActionPanel } from "../components/WhyActionPanel";
+import { fmtInt, fmtUsd } from "../utils/format";
 
 interface RecommendationsData {
   action_summary: { action: string; display_action: string; count: number; total_sim_net_value: number }[];
@@ -142,7 +143,7 @@ export const RecommendationsPage: React.FC = () => {
           >
             <Download className="h-3.5 w-3.5" /> Download worklist (CSV)
           </button>
-          <Badge variant="cyan">{data.total.toLocaleString()} matching records</Badge>
+          <Badge variant="cyan">{fmtInt(data.total)} matching records</Badge>
         </div>
       </div>
 
@@ -168,8 +169,8 @@ export const RecommendationsPage: React.FC = () => {
               }`}
             >
               <div className="text-xs font-medium text-slate-400">{a.display_action}</div>
-              <div className="mt-1 text-xl font-semibold text-slate-50">{a.count.toLocaleString()}</div>
-              <div className="mt-1 text-xs font-mono text-teal-300">Sim. NV: ${Math.round(a.total_sim_net_value).toLocaleString()}</div>
+              <div className="mt-1 text-xl font-semibold text-slate-50">{fmtInt(a.count)}</div>
+              <div className="mt-1 text-xs font-mono text-teal-300">Sim. NV: {fmtUsd(a.total_sim_net_value, 0)}</div>
             </button>
           );
         })}
@@ -215,12 +216,12 @@ export const RecommendationsPage: React.FC = () => {
                   <td className="px-3 py-2.5 text-right font-mono text-slate-200">{(r.p_book_action * 100).toFixed(1)}%</td>
                   <td className="px-3 py-2.5 text-right font-mono text-slate-300">{(r.expected_attendance_rate * 100).toFixed(0)}%</td>
                   <td className="px-3 py-2.5 text-right font-mono text-emerald-300">+{r.incremental_completions.toFixed(3)}</td>
-                  <td className="px-3 py-2.5 text-right font-mono text-slate-200">${r.expected_contribution.toFixed(2)}</td>
+                  <td className="px-3 py-2.5 text-right font-mono text-slate-200">{fmtUsd(r.expected_contribution)}</td>
                   <td className="px-3 py-2.5 text-right font-mono text-amber-300">
                     ${r.contact_cost.toFixed(0)} / ${r.discount_cost.toFixed(0)}
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono font-semibold text-cyan-300">
-                    ${r.estimated_incremental_net_value.toFixed(2)}
+                    {fmtUsd(r.estimated_incremental_net_value)}
                   </td>
                 </tr>
               ))}

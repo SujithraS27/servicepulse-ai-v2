@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from "recharts";
 import { api } from "../api/client";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
+import { fmtInt, fmtUsd } from "../utils/format";
 
 interface ModelPerfData {
   evaluation_note: string;
@@ -88,6 +89,9 @@ export const ModelPerformancePage: React.FC = () => {
       </div>
 
       {/* 5-Model Test Metrics Table */}
+      <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/15 px-4 py-2.5 text-xs text-slate-300">
+        <strong className="text-cyan-300">How to read this:</strong> Risk score ranks and explains skip risk (ROC-AUC ~0.72; logistic regression is statistically comparable). Business value comes from the uplift + net-value layer, not from churn accuracy.
+      </div>
       <Card className="overflow-hidden">
         <div className="px-4 py-3 border-b border-navy-600/70">
           <h2 className="text-sm font-semibold text-slate-200">Five-Model Test Performance (59 Expanded Features, 5-Seed Mean ± SD)</h2>
@@ -231,19 +235,19 @@ export const ModelPerformancePage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3 text-center text-sm">
             <div className="rounded-lg bg-navy-950 p-3 border border-navy-700">
               <div className="text-xs text-slate-400">True Negative (TN)</div>
-              <div className="mt-1 font-mono text-xl text-teal-300">{cm.tn.toLocaleString()}</div>
+              <div className="mt-1 font-mono text-xl text-teal-300">{fmtInt(cm.tn)}</div>
             </div>
             <div className="rounded-lg bg-navy-950 p-3 border border-navy-700">
               <div className="text-xs text-slate-400">False Positive (FP)</div>
-              <div className="mt-1 font-mono text-xl text-amber-300">{cm.fp.toLocaleString()}</div>
+              <div className="mt-1 font-mono text-xl text-amber-300">{fmtInt(cm.fp)}</div>
             </div>
             <div className="rounded-lg bg-navy-950 p-3 border border-navy-700">
               <div className="text-xs text-slate-400">False Negative (FN)</div>
-              <div className="mt-1 font-mono text-xl text-rose-300">{cm.fn.toLocaleString()}</div>
+              <div className="mt-1 font-mono text-xl text-rose-300">{fmtInt(cm.fn)}</div>
             </div>
             <div className="rounded-lg bg-navy-950 p-3 border border-navy-700">
               <div className="text-xs text-slate-400">True Positive (TP)</div>
-              <div className="mt-1 font-mono text-xl text-cyan-300">{cm.tp.toLocaleString()}</div>
+              <div className="mt-1 font-mono text-xl text-cyan-300">{fmtInt(cm.tp)}</div>
             </div>
           </div>
 
@@ -413,7 +417,7 @@ export const ModelPerformancePage: React.FC = () => {
           <div className="px-4 py-3 border-b border-navy-600/70 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-100">
-                Business-Cost Threshold Sensitivity Analysis (Validation Split n={data.business_cost_threshold.validation_n.toLocaleString()})
+                Business-Cost Threshold Sensitivity Analysis (Validation Split n={fmtInt(data.business_cost_threshold.validation_n)})
               </h2>
               <p className="text-xs text-slate-400">
                 Illustrative assumptions requiring dealer validation: Wasted-contact cost (FP) = ${data.business_cost_threshold.cost_assumptions.c_fp_wasted_contact.toFixed(2)}, Lost-service cost (FN) = ${data.business_cost_threshold.cost_assumptions.c_fn_missed_recoverable.toFixed(2)}. Net-value proxy is nearly flat between 0.25 and 0.42 ($79,008–$79,602) — not a proven improvement over the Val-F1 threshold ({data.business_cost_threshold.val_f1_threshold.toFixed(2)}).
@@ -442,14 +446,14 @@ export const ModelPerformancePage: React.FC = () => {
                   return (
                     <tr key={r.threshold} className={sel ? "bg-cyan-500/10" : "hover:bg-navy-800/50"}>
                       <td className="px-3 py-1.5 font-mono text-slate-100">{r.threshold.toFixed(2)} {sel ? "★" : ""}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-slate-300">{r.tp.toLocaleString()}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-amber-300">{r.fp.toLocaleString()}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-slate-300">{r.tn.toLocaleString()}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-rose-300">{r.fn.toLocaleString()}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-slate-300">{fmtInt(r.tp)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-amber-300">{fmtInt(r.fp)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-slate-300">{fmtInt(r.tn)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-rose-300">{fmtInt(r.fn)}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-slate-200">{r.precision.toFixed(4)}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-slate-200">{r.recall.toFixed(4)}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-cyan-300">${r.business_cost.toLocaleString()}</td>
-                      <td className="px-3 py-1.5 text-right font-mono text-teal-300">${r.net_value_proxy.toLocaleString()}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-cyan-300">{fmtUsd(r.business_cost, 0)}</td>
+                      <td className="px-3 py-1.5 text-right font-mono text-teal-300">{fmtUsd(r.net_value_proxy, 0)}</td>
                     </tr>
                   );
                 })}

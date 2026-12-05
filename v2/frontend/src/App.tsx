@@ -132,7 +132,7 @@ export function App() {
         <div className="hidden lg:block p-4 border-t border-navy-700/80 text-[11px] text-slate-400 space-y-1">
           <div className="flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded-full ${health?.status === "ok" ? "bg-emerald-400" : "bg-amber-400"}`} />
-            <span>{health ? `${health.customers_count.toLocaleString()} Customers Ready` : "API Connecting..."}</span>
+            <span>{health ? `${health.customers_count.toLocaleString("en-US")} Customers Ready` : "API Connecting..."}</span>
           </div>
           <p className="text-slate-500">Synthetic V2 Data · Simulation Only</p>
         </div>

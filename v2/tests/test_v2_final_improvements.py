@@ -13,6 +13,7 @@ from v2.backend.services.analytics_service import (
 from v2.backend.services.customer_service import get_customer_store
 from v2.backend.services.model_service import classify_risk
 from v2.backend.services.phase_a_service import get_phase_a_playbook
+from v2.backend.services.pilot_service import get_pilot_design_summary
 
 
 def test_risk_band_deck_thresholds_boundary_and_counts():
@@ -70,3 +71,23 @@ def test_recommendations_queue_supports_risk_and_segment_filters():
         assert it["recommended_action"] == "advisor_call"
         assert it["risk_category"] == "High"
         assert it["vehicle_id"] > 0
+
+
+def test_playbook_precedence_reason_reflects_actual_blocker_or_net_value():
+    pb = get_phase_a_playbook(page=1, page_size=200)
+    reasons = [it["precedence_reason"] for it in pb["items"]]
+    assert all("Net-value engine selected" not in r for r in reasons)
+    assert any(r.startswith("Advisor Call blocked:") or r.startswith("Net value:") or r.startswith("Playbook aligns") for r in reasons)
+
+    ps = get_phase_a_playbook(signal="price_surprise", page=1, page_size=200)
+    ps_reasons = [it["precedence_reason"] for it in ps["items"]]
+    assert any("no call consent" in r or "20/day capacity reached" in r or r.startswith("Net value:") or r.startswith("Playbook aligns") for r in ps_reasons)
+
+
+def test_pilot_design_benchmarks_include_single_dealership_mde():
+    pilot = get_pilot_design_summary()
+    bench = pilot["benchmarks"]
+    assert bench["n_dealerships"] == 5
+    assert bench["per_dealership_n"] == 5000
+    assert bench["plus_3pp"]["total_n"] == 22224
+    assert 6.0 <= bench["single_dealer_achievable_mde_pp"] <= 6.8

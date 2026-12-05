@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { api } from "../api/client";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
+import { fmtInt } from "../utils/format";
 
 interface ChurnIntelData {
   note: string;
@@ -63,7 +64,7 @@ export const ChurnIntelligencePage: React.FC = () => {
             <p className="text-xs uppercase text-slate-400">
               {t.tier} Risk Tier {t.threshold_label ? `(${t.threshold_label})` : ""}
             </p>
-            <p className="mt-1 text-2xl font-semibold text-slate-50">{t.count.toLocaleString()}</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-50">{fmtInt(t.count)}</p>
           </Card>
         ))}
         <Card className="p-4">
@@ -76,7 +77,7 @@ export const ChurnIntelligencePage: React.FC = () => {
       </div>
 
       <p className="text-xs text-amber-300/90 -mt-3">
-        Tier counts reflect the ~70% skip base rate in the synthetic data and the deck&apos;s proposed 30/65 bands; real dealership bands must be recalibrated in the pilot.
+        Tier counts reflect the ~70% skip base rate in the synthetic data and the deck&apos;s proposed 30/65 bands; real dealership bands must be recalibrated in the pilot. Note: Warranty status is the dominant driver in this synthetic dataset, whereas experience and wallet features add little to baseline churn lift—they are primarily used for action selection (playbook).
       </p>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -136,8 +137,8 @@ export const ChurnIntelligencePage: React.FC = () => {
                   <td className="px-4 py-2">
                     <Badge variant={c.warranty_status === "Active Warranty" ? "teal" : "medium"}>{c.warranty_status}</Badge>
                   </td>
-                  <td className="px-4 py-2 text-right font-mono text-slate-300">{c.customers.toLocaleString()}</td>
-                  <td className="px-4 py-2 text-right font-mono text-rose-300">{c.high_risk_count.toLocaleString()}</td>
+                  <td className="px-4 py-2 text-right font-mono text-slate-300">{fmtInt(c.customers)}</td>
+                  <td className="px-4 py-2 text-right font-mono text-rose-300">{fmtInt(c.high_risk_count)}</td>
                   <td className="px-4 py-2 text-right font-mono text-cyan-300">{(c.mean_churn_prob * 100).toFixed(1)}%</td>
                 </tr>
               ))}

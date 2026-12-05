@@ -81,6 +81,35 @@ def compute_unequal_two_prop_sample_size(
     }
 
 
+def compute_mde_for_sample_size(
+    *,
+    available_total_n: int,
+    baseline_rate: float = 0.337,
+    alpha: float = 0.05,
+    power: float = 0.80,
+    treatment_share: float = 0.90,
+) -> float:
+    """Solve minimum detectable effect (+pp) achievable for a given sample size under 90:10 allocation."""
+    lo, hi = 0.5, 40.0
+    for _ in range(50):
+        mid = (lo + hi) / 2.0
+        if (baseline_rate + mid / 100.0) >= 0.989:
+            hi = mid
+            continue
+        res = compute_unequal_two_prop_sample_size(
+            baseline_rate=baseline_rate,
+            mde_pp=mid,
+            alpha=alpha,
+            power=power,
+            treatment_share=treatment_share,
+        )
+        if res["total_n"] > available_total_n:
+            lo = mid
+        else:
+            hi = mid
+    return round(hi, 2)
+
+
 def _balance_table(df: pd.DataFrame, group_col: str) -> List[Dict[str, Any]]:
     rows: List[Dict[str, Any]] = []
     for key, sub in df.groupby(group_col, sort=True):
@@ -201,12 +230,25 @@ def get_pilot_design_summary(
         },
     ]
 
+    n_dealerships = max(1, int(df["dealership_name"].nunique()))
+    per_dealer_n = int(round(n / n_dealerships))
+    single_dealer_mde = compute_mde_for_sample_size(
+        available_total_n=per_dealer_n,
+        baseline_rate=baseline_rate,
+        alpha=alpha,
+        power=power,
+        treatment_share=0.90,
+    )
+
     return {
         "disclosure": PILOT_DISCLOSURE,
         "sample_size": calc,
         "benchmarks": {
             "plus_3pp": bench_3pp,
             "plus_5pp": bench_5pp,
+            "per_dealership_n": per_dealer_n,
+            "n_dealerships": n_dealerships,
+            "single_dealer_achievable_mde_pp": single_dealer_mde,
             "discrepancy_note": (
                 "At a 30% baseline the same formula gives about 21,070 (+3 pp) and 7,740 (+5 pp); "
                 "the 33.7% default matches the observed completion rate."

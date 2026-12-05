@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { api } from "../api/client";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
+import { fmtInt } from "../utils/format";
 
 interface WalletGapSummary {
   total_customers: number;
@@ -45,7 +46,7 @@ export const WalletGapPage: React.FC = () => {
       </div>
 
       <Card className="p-5">
-        <h2 className="text-sm font-semibold text-slate-200 mb-4">Service Category State Breakdown ({data.total_customers.toLocaleString()} Customers)</h2>
+        <h2 className="text-sm font-semibold text-slate-200 mb-4">Service Category State Breakdown ({fmtInt(data.total_customers)} Customers)</h2>
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.categories}>
@@ -71,7 +72,7 @@ export const WalletGapPage: React.FC = () => {
               <div>
                 <h3 className="font-semibold text-slate-100">{cat.label}</h3>
                 <p className="text-[11px] text-slate-400">
-                  Due: {cat.due_interval_months} mo{cat.due_interval_km ? ` / ${cat.due_interval_km.toLocaleString()} km` : ""}
+                  Due: {cat.due_interval_months} mo{cat.due_interval_km ? ` / ${fmtInt(cat.due_interval_km)} km` : ""}
                 </p>
               </div>
               <Badge variant="cyan">{(cat.gap_rate * 100).toFixed(1)}% Gap Rate</Badge>
@@ -79,26 +80,26 @@ export const WalletGapPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-2 text-xs text-slate-300">
               <div className="rounded bg-navy-950/70 p-2">
                 <span className="text-slate-400">Completed Here</span>
-                <p className="font-mono text-teal-300">{cat.completed_with_dealership.toLocaleString()}</p>
+                <p className="font-mono text-teal-300">{fmtInt(cat.completed_with_dealership)}</p>
               </div>
               <div className="rounded bg-navy-950/70 p-2">
                 <span className="text-slate-400">Declined</span>
-                <p className="font-mono text-rose-300">{cat.declined.toLocaleString()}</p>
+                <p className="font-mono text-rose-300">{fmtInt(cat.declined)}</p>
               </div>
               <div className="rounded bg-navy-950/70 p-2">
                 <span className="text-slate-400">Potentially Elsewhere</span>
-                <p className="font-mono text-amber-300">{cat.potentially_serviced_elsewhere.toLocaleString()}</p>
+                <p className="font-mono text-amber-300">{fmtInt(cat.potentially_serviced_elsewhere)}</p>
               </div>
               <div className="rounded bg-navy-950/70 p-2">
                 <span className="text-slate-400">Never Offered / Unknown</span>
                 <p className="font-mono text-slate-200">
-                  {cat.never_offered.toLocaleString()} / {cat.unknown.toLocaleString()}
+                  {fmtInt(cat.never_offered)} / {fmtInt(cat.unknown)}
                 </p>
               </div>
             </div>
             <p className="text-[11px] text-slate-400">
               Elsewhere inference confidence: <span className="font-semibold text-amber-300">{cat.confidence_label}</span>
-              {" · "}Sum: {(cat.completed_with_dealership + cat.declined + cat.potentially_serviced_elsewhere + cat.never_offered + cat.unknown).toLocaleString()}
+              {" · "}Sum: {fmtInt(cat.completed_with_dealership + cat.declined + cat.potentially_serviced_elsewhere + cat.never_offered + cat.unknown)}
             </p>
           </Card>
         ))}

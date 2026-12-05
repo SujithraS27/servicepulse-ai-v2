@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { api } from "../api/client";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
+import { fmtInt, fmtUsd } from "../utils/format";
 
 interface SegmentsData {
   methodology_note: string;
@@ -61,7 +62,7 @@ export const SegmentsPage: React.FC = () => {
               <h2 className="font-semibold text-slate-100">{s.segment}</h2>
               <Badge variant="teal">{(s.share * 100).toFixed(1)}%</Badge>
             </div>
-            <p className="text-2xl font-semibold text-cyan-300">{s.count.toLocaleString()}</p>
+            <p className="text-2xl font-semibold text-cyan-300">{fmtInt(s.count)}</p>
             <div className="space-y-1 text-xs text-slate-300 pt-1 border-t border-navy-700/60">
               <div className="flex justify-between">
                 <span className="text-slate-400">Mean Churn Risk</span>
@@ -77,7 +78,7 @@ export const SegmentsPage: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Mean Sim. Net Value</span>
-                <span className="font-mono text-cyan-300">${s.mean_sim_net_value.toFixed(2)}</span>
+                <span className="font-mono text-cyan-300">{fmtUsd(s.mean_sim_net_value)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Top Action</span>
@@ -87,7 +88,7 @@ export const SegmentsPage: React.FC = () => {
                 <div className="flex justify-between pt-1 border-t border-navy-800/80">
                   <span className="text-slate-400">Borderline (±1.5 pp)</span>
                   <span className="font-mono text-amber-300">
-                    {s.borderline_count.toLocaleString()} ({((s.borderline_share ?? 0) * 100).toFixed(1)}%)
+                    {fmtInt(s.borderline_count)} ({((s.borderline_share ?? 0) * 100).toFixed(1)}%)
                   </span>
                 </div>
               )}
@@ -95,6 +96,10 @@ export const SegmentsPage: React.FC = () => {
           </Card>
         ))}
       </div>
+
+      <p className="text-xs text-amber-300/90 -mt-3">
+        Segment shares are threshold-sensitive (see sensitivity table below) and reflect simulator uplift assumptions, not observed behaviour. Uplift evaluation uses simulator ground truth (circular); Proof + Flexible Slot has Qini AUQC near zero (-3.00 ± 9.39), so its effect is unproven pending a randomized pilot.
+      </p>
 
       <Card className="p-5">
         <h2 className="text-sm font-semibold text-slate-200 mb-4">Mean Simulated Net Incremental Value by Segment ($)</h2>

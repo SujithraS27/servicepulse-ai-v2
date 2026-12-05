@@ -176,6 +176,8 @@ class CustomerIndexStore:
         # Precompute actions cleanly
         tmp_actions = [""] * n_rows
         tmp_nvs = [0.0] * n_rows
+        tmp_slots = [0] * n_rows
+        tmp_nv_by_action: Dict[str, List[float]] = {a: [0.0] * n_rows for a in ACTIONS if a != "none"}
         order_idx = np.argsort(-(merged["p_book_advisor_call"].to_numpy() - merged["p_book_reminder"].to_numpy()))
 
         for idx in order_idx:
@@ -198,14 +200,20 @@ class CustomerIndexStore:
                 advisor_used[d_key] = advisor_used.get(d_key, 0) + 1
             nv_val = 0.0
             for c in comps:
-                if c["action"] == chosen:
-                    nv_val = c["expected_net_incremental_value"]
-                    break
+                act_k = c["action"]
+                if act_k in tmp_nv_by_action:
+                    tmp_nv_by_action[act_k][idx] = float(c["expected_net_incremental_value"])
+                if act_k == chosen:
+                    nv_val = float(c["expected_net_incremental_value"])
             tmp_actions[idx] = chosen
             tmp_nvs[idx] = nv_val
+            tmp_slots[idx] = rem_slots
 
         merged["recommended_action"] = tmp_actions
         merged["estimated_incremental_net_value"] = np.round(tmp_nvs, 2)
+        merged["advisor_slots_at_decision"] = tmp_slots
+        for act_k, vals in tmp_nv_by_action.items():
+            merged[f"nv_{act_k}"] = np.round(vals, 2)
 
         self.df = merged
         self.by_cid = {int(cid): idx for idx, cid in enumerate(merged["customer_id"].to_numpy())}

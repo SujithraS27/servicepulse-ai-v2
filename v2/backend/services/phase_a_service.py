@@ -476,6 +476,55 @@ def evaluate_row_playbook_signal(row: pd.Series) -> Optional[Dict[str, str]]:
     return None
 
 
+SHORT_ACTION_NAMES: Dict[str, str] = {
+    "none": "No Action",
+    "reminder": "Reminder",
+    "proof_flex_slot": "Proof+Slot",
+    "discount": "Discount",
+    "advisor_call": "Call",
+}
+
+
+def _fmt_usd(val: float) -> str:
+    return f"-${abs(val):.2f}" if val < 0 else f"${val:.2f}"
+
+
+def _explain_precedence(row: pd.Series, pb_act: str) -> str:
+    """Compute the true per-row decision precedence reason from existing store fields."""
+    nv_act = str(row["recommended_action"])
+    seg = str(row["segment"])
+    opt_out = bool((row.get("opted_out") or 0) == 1)
+    call_c = bool((row.get("call_consent") or 0) == 1)
+    rem_slots = int(row.get("advisor_slots_at_decision", 20))
+
+    if pb_act == nv_act:
+        return "Playbook aligns with net-value engine."
+    if opt_out:
+        return "Retained 'No Action': customer opted out."
+    if seg == "Sleeping Dogs" or nv_act == "none":
+        return "Retained 'No Action': Sleeping Dog suppression."
+
+    nv_chosen = float(row.get(f"nv_{nv_act}", row.get("estimated_incremental_net_value", 0.0)))
+    nv_pb = float(row.get(f"nv_{pb_act}", 0.0))
+    chosen_lbl = SHORT_ACTION_NAMES.get(nv_act, nv_act)
+    pb_lbl = SHORT_ACTION_NAMES.get(pb_act, pb_act)
+
+    if pb_act == "advisor_call":
+        if not call_c:
+            return f"Advisor Call blocked: no call consent (selected {chosen_lbl} {_fmt_usd(nv_chosen)})"
+        if rem_slots <= 0:
+            return f"Advisor Call blocked: 20/day capacity reached (selected {chosen_lbl} {_fmt_usd(nv_chosen)})"
+        return f"Net value: {chosen_lbl} {_fmt_usd(nv_chosen)} vs Call {_fmt_usd(nv_pb)}"
+
+    sms_c = bool((row.get("sms_consent") or 0) == 1)
+    email_c = bool((row.get("email_consent") or 0) == 1)
+    if pb_act in ("proof_flex_slot", "discount") and not (sms_c or email_c):
+        return f"{pb_lbl} blocked: no SMS/Email consent (selected {chosen_lbl} {_fmt_usd(nv_chosen)})"
+    if nv_act == "reminder" and nv_pb <= 0.0:
+        return f"NV <= 0 fallback: {chosen_lbl} $0.00 vs {pb_lbl} {_fmt_usd(nv_pb)}"
+    return f"Net value: {chosen_lbl} {_fmt_usd(nv_chosen)} vs {pb_lbl} {_fmt_usd(nv_pb)}"
+
+
 @lru_cache(maxsize=1)
 def _build_playbook_index() -> List[Dict[str, Any]]:
     store = get_customer_store()
@@ -488,16 +537,7 @@ def _build_playbook_index() -> List[Dict[str, Any]]:
         nv_act = str(r["recommended_action"])
         pb_act = sig["playbook_action"]
         seg = str(r["segment"])
-        opt_out = bool((r.get("opted_out") or 0) == 1)
-
-        if pb_act == nv_act:
-            reason = "Playbook aligns with net-value engine decision."
-        elif opt_out or nv_act == "none":
-            reason = "Net-value engine retained 'none' due to opt-out or Sleeping Dog suppression (precedence over playbook)."
-        elif pb_act == "advisor_call":
-            reason = f"Net-value engine selected '{nv_act}' due to Call consent, 20/day advisor capacity, or higher expected net value."
-        else:
-            reason = f"Net-value engine selected '{nv_act}' (higher expected net value or NV <= 0 reminder fallback)."
+        reason = _explain_precedence(r, pb_act)
 
         rows.append({
             "customer_id": int(r["customer_id"]),

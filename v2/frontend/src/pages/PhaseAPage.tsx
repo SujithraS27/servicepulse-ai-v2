@@ -3,6 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { ChevronLeft, ChevronRight, Clock, Gauge, GitBranch } from "lucide-react";
 import { api } from "../api/client";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
+import { fmtInt } from "../utils/format";
 
 interface KpisResponse {
   label: string;
@@ -174,7 +175,7 @@ export const PhaseAPage: React.FC = () => {
             </div>
             <div className="text-xl font-mono font-semibold text-cyan-300">{kpis.wallet_share.mean_wallet_share_pct}%</div>
             <div className="text-slate-300 font-mono">
-              {kpis.wallet_share.numerator_completed_categories.toLocaleString()} / {kpis.wallet_share.denominator_due_categories.toLocaleString()} due categories ({kpis.wallet_share.aggregate_ratio_pct}%)
+              {fmtInt(kpis.wallet_share.numerator_completed_categories)} / {fmtInt(kpis.wallet_share.denominator_due_categories)} due categories ({kpis.wallet_share.aggregate_ratio_pct}%)
             </div>
             <p className="text-[11px] text-slate-400">{kpis.wallet_share.definition}</p>
           </div>
@@ -188,7 +189,7 @@ export const PhaseAPage: React.FC = () => {
               {kpis.declined_work_conversion.conversion_rate_180d_pct}% <span className="text-xs text-slate-400">(180d)</span>
             </div>
             <div className="text-slate-300 font-mono">
-              {kpis.declined_work_conversion.converted_180d} / {kpis.declined_work_conversion.total_declined_lines.toLocaleString()} (180d) · {kpis.declined_work_conversion.converted_365d} ({kpis.declined_work_conversion.conversion_rate_365d_pct}%, 365d)
+              {fmtInt(kpis.declined_work_conversion.converted_180d)} / {fmtInt(kpis.declined_work_conversion.total_declined_lines)} (180d) · {fmtInt(kpis.declined_work_conversion.converted_365d)} ({kpis.declined_work_conversion.conversion_rate_365d_pct}%, 365d)
             </div>
             <p className="text-[11px] text-slate-400">{kpis.declined_work_conversion.definition}</p>
           </div>
@@ -200,7 +201,7 @@ export const PhaseAPage: React.FC = () => {
             </div>
             <div className="text-xl font-mono font-semibold text-amber-300">{kpis.opt_out_rate.opt_out_rate_pct}%</div>
             <div className="text-slate-300 font-mono">
-              {kpis.opt_out_rate.opted_out_customers.toLocaleString()} / {kpis.opt_out_rate.denominator_customers.toLocaleString()} customers
+              {fmtInt(kpis.opt_out_rate.opted_out_customers)} / {fmtInt(kpis.opt_out_rate.denominator_customers)} customers
             </div>
             <div className="text-[11px] text-amber-300">Per-channel breakdown: {kpis.opt_out_rate.per_channel_breakdown}</div>
             <p className="text-[11px] text-slate-400">{kpis.opt_out_rate.definition}</p>
@@ -233,10 +234,10 @@ export const PhaseAPage: React.FC = () => {
               {kpis.consent_coverage.channels.map((ch) => (
                 <tr key={ch.channel}>
                   <td className="px-3 py-2 font-medium text-slate-100">{ch.channel}</td>
-                  <td className="px-3 py-2 text-right font-mono text-teal-300">{ch.granted.toLocaleString()}</td>
-                  <td className="px-3 py-2 text-right font-mono text-rose-300">{ch.denied.toLocaleString()}</td>
-                  <td className="px-3 py-2 text-right font-mono text-slate-400">{ch.unknown.toLocaleString()}</td>
-                  <td className="px-3 py-2 text-right font-mono text-slate-300">{ch.denominator.toLocaleString()}</td>
+                  <td className="px-3 py-2 text-right font-mono text-teal-300">{fmtInt(ch.granted)}</td>
+                  <td className="px-3 py-2 text-right font-mono text-rose-300">{fmtInt(ch.denied)}</td>
+                  <td className="px-3 py-2 text-right font-mono text-slate-400">{fmtInt(ch.unknown)}</td>
+                  <td className="px-3 py-2 text-right font-mono text-slate-300">{fmtInt(ch.denominator)}</td>
                   <td className="px-3 py-2 text-right font-mono text-cyan-300">{ch.granted_pct}%</td>
                 </tr>
               ))}
@@ -257,30 +258,41 @@ export const PhaseAPage: React.FC = () => {
             </h2>
             <p className="text-xs text-amber-300 mt-0.5">{timing.segment_label}</p>
           </div>
-          <Badge variant="cyan">{timing.total_reminder_window_pairs.toLocaleString()} reminder-window pairs</Badge>
+          <Badge variant="cyan">{fmtInt(timing.total_reminder_window_pairs)} reminder-window pairs</Badge>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-3">
             <div className="text-xs font-semibold text-slate-200">Population Skip &amp; Completion Rates by Days-to-Due Bucket (Synthetic data)</div>
-            <div className="h-48">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={timing.population_buckets.map((b) => ({
-                    bucket: b.bucket,
-                    completion: b.completion_rate_pct ?? 0,
-                    skip: b.skip_rate_pct ?? 0,
-                  }))}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                  <XAxis dataKey="bucket" stroke="#94a3b8" fontSize={10} interval={0} angle={-10} textAnchor="end" height={45} />
-                  <YAxis stroke="#94a3b8" fontSize={11} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
-                  <Tooltip contentStyle={{ backgroundColor: "#0a1124", borderColor: "#233258", color: "#f1f5f9", fontSize: 12 }} />
-                  <Bar dataKey="completion" name="Completion %" fill="#2dd4bf" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="skip" name="Skip %" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            {timing.total_reminder_window_pairs === 0 ? (
+              <div className="h-48 flex items-center justify-center rounded-lg border border-dashed border-amber-500/40 bg-navy-950/60 p-4 text-center">
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-amber-300">Planned pilot metric. Not measured in this submission.</p>
+                  <p className="text-xs text-slate-400">
+                    Raw reminder-window pairing tables (target_windows, reminders) are omitted from the compact 8-table submission DB.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="h-48">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={timing.population_buckets.map((b) => ({
+                      bucket: b.bucket,
+                      completion: b.completion_rate_pct ?? 0,
+                      skip: b.skip_rate_pct ?? 0,
+                    }))}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                    <XAxis dataKey="bucket" stroke="#94a3b8" fontSize={10} interval={0} angle={-10} textAnchor="end" height={45} />
+                    <YAxis stroke="#94a3b8" fontSize={11} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+                    <Tooltip contentStyle={{ backgroundColor: "#0a1124", borderColor: "#233258", color: "#f1f5f9", fontSize: 12 }} />
+                    <Bar dataKey="completion" name="Completion %" fill="#2dd4bf" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="skip" name="Skip %" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
             <div className="table-wrapper">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-navy-600 uppercase text-slate-400">
@@ -296,7 +308,7 @@ export const PhaseAPage: React.FC = () => {
                   {timing.population_buckets.map((b) => (
                     <tr key={b.bucket}>
                       <td className="px-2 py-1.5 text-slate-200">{b.bucket}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-slate-300">{b.sample_size.toLocaleString()}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-slate-300">{fmtInt(b.sample_size)}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-teal-300">
                         {b.completion_rate_pct !== null ? `${b.completion_rate_pct}%` : "—"}
                       </td>
@@ -331,7 +343,7 @@ export const PhaseAPage: React.FC = () => {
                     {timing.segment_windows.map((s) => (
                       <tr key={s.segment}>
                         <td className="px-2 py-1.5 font-medium text-slate-100">{s.segment}</td>
-                        <td className="px-2 py-1.5 text-right font-mono text-slate-300">{s.customer_count.toLocaleString()}</td>
+                        <td className="px-2 py-1.5 text-right font-mono text-slate-300">{fmtInt(s.customer_count)}</td>
                         <td className="px-2 py-1.5 text-right font-mono text-cyan-300">
                           {s.observed_mean_response_delay_days !== null ? s.observed_mean_response_delay_days : "—"}
                         </td>
@@ -341,6 +353,9 @@ export const PhaseAPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              <p className="text-[11px] text-slate-400 mt-1.5">
+                Note: Observed reminder-to-booking lag is ~1.5 days across every segment (1.48–1.52 d); the 7–21 day contact windows above are illustrative hypotheses to test during the pilot.
+              </p>
             </div>
 
             <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3 space-y-2 text-xs">
@@ -389,7 +404,7 @@ export const PhaseAPage: React.FC = () => {
               {playbook.label} · {playbook.precedence_note}
             </p>
           </div>
-          <Badge variant="cyan">{playbook.total_tagged.toLocaleString()} tagged customers · heuristic signal tags; low thresholds; not findings</Badge>
+          <Badge variant="cyan">{fmtInt(playbook.total_tagged)} tagged customers · heuristic signal tags; low thresholds; not findings</Badge>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 text-xs">
@@ -437,7 +452,7 @@ export const PhaseAPage: React.FC = () => {
               }`}
               title={`${sd.features}: ${sd.rule}`}
             >
-              {sd.signal_label} ({(playbook.signal_counts[sd.signal_key] ?? 0).toLocaleString()})
+              {sd.signal_label} ({fmtInt(playbook.signal_counts[sd.signal_key] ?? 0)})
             </button>
           ))}
         </div>

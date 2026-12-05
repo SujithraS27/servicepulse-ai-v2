@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import type { CustomerDetailResponse, CustomerListItem } from "../types/api";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
 import { WhyActionPanel } from "../components/WhyActionPanel";
+import { fmtInt, fmtUsd } from "../utils/format";
 
 const RISK_VARIANT: Record<string, "high" | "medium" | "low"> = {
   High: "high",
@@ -100,7 +101,7 @@ export const CustomerIntelligencePage: React.FC = () => {
             Live V2 database records scored with calibrated CatBoost churn risk &amp; 5-arm T-learner policy rules.
           </p>
         </div>
-        <Badge variant="cyan">{total.toLocaleString()} customers matched</Badge>
+        <Badge variant="cyan">{fmtInt(total)} customers matched</Badge>
       </div>
 
       {/* Filters */}
@@ -249,7 +250,7 @@ export const CustomerIntelligencePage: React.FC = () => {
                           <Badge variant="teal">{c.recommended_action}</Badge>
                         </td>
                         <td className="px-3 py-2.5 text-right font-mono text-xs text-cyan-300">
-                          ${c.estimated_incremental_net_value.toFixed(2)}
+                          {fmtUsd(c.estimated_incremental_net_value)}
                         </td>
                       </tr>
                     );
@@ -307,7 +308,7 @@ export const CustomerIntelligencePage: React.FC = () => {
                       {detail.vehicle.year ?? "N/A"} {detail.vehicle.make ?? "Unknown"} {detail.vehicle.model ?? ""}
                     </p>
                     <p className="text-slate-400">
-                      Odometer: {detail.vehicle.odometer_imputed ? `${detail.vehicle.odometer_imputed.toLocaleString()} km` : "Unavailable"} · Warranty:{" "}
+                      Odometer: {detail.vehicle.odometer_imputed ? `${fmtInt(detail.vehicle.odometer_imputed)} km` : "Unavailable"} · Warranty:{" "}
                       {detail.vehicle.warranty_active ? "Active" : "Expired"}
                     </p>
                   </div>
@@ -334,7 +335,7 @@ export const CustomerIntelligencePage: React.FC = () => {
                     <div>
                       <span className="text-slate-400">Sim. Net Value</span>
                       <p className="font-mono text-teal-300">
-                        ${detail.recommendation.estimated_incremental_net_value.toFixed(2)}
+                        {fmtUsd(detail.recommendation.estimated_incremental_net_value)}
                       </p>
                     </div>
                     <div>
