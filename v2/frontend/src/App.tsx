@@ -60,10 +60,57 @@ const NAV_ITEMS: { key: NavKey; label: string; icon: React.ComponentType<{ class
 export function App() {
   const [activeNav, setActiveNav] = useState<NavKey>("overview");
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [healthStatus, setHealthStatus] = useState<"connecting" | "ready" | "error">("connecting");
+  const [healthError, setHealthError] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
 
   useEffect(() => {
-    api.health().then(setHealth).catch(() => setHealth(null));
-  }, []);
+    let cancelled = false;
+    let timerId: number | undefined;
+    const startedAt = Date.now();
+    const MAX_WAIT_MS = 90_000;
+    const RETRY_MS = 3_000;
+
+    setHealthStatus("connecting");
+    setHealthError(null);
+
+    const pollHealth = () => {
+      api
+        .health()
+        .then((res) => {
+          if (cancelled) return;
+          if (res?.status === "ok") {
+            setHealth(res);
+            setHealthStatus("ready");
+            setHealthError(null);
+          } else {
+            scheduleNext("Backend returned non-OK health status.");
+          }
+        })
+        .catch((err) => {
+          if (cancelled) return;
+          scheduleNext(err instanceof Error ? err.message : "Unable to reach API");
+        });
+    };
+
+    const scheduleNext = (reason: string) => {
+      const elapsed = Date.now() - startedAt;
+      if (elapsed >= MAX_WAIT_MS) {
+        setHealth(null);
+        setHealthStatus("error");
+        setHealthError(`Backend did not respond within 90s (${reason}).`);
+        return;
+      }
+      timerId = window.setTimeout(pollHealth, RETRY_MS);
+    };
+
+    pollHealth();
+
+    return () => {
+      cancelled = true;
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, [retryToken]);
 
   const renderPage = () => {
     switch (activeNav) {
@@ -129,11 +176,37 @@ export function App() {
           })}
         </nav>
 
-        <div className="hidden lg:block p-4 border-t border-navy-700/80 text-[11px] text-slate-400 space-y-1">
+        <div className="hidden lg:block p-4 border-t border-navy-700/80 text-[11px] text-slate-400 space-y-1.5">
           <div className="flex items-center gap-1.5">
-            <span className={`h-2 w-2 rounded-full ${health?.status === "ok" ? "bg-emerald-400" : "bg-amber-400"}`} />
-            <span>{health ? `${health.customers_count.toLocaleString("en-US")} Customers Ready` : "API Connecting..."}</span>
+            <span
+              className={`h-2 w-2 rounded-full shrink-0 ${
+                healthStatus === "ready"
+                  ? "bg-emerald-400"
+                  : healthStatus === "error"
+                  ? "bg-rose-400"
+                  : "bg-amber-400 animate-pulse"
+              }`}
+            />
+            <span className={healthStatus === "error" ? "text-rose-300 font-medium" : ""}>
+              {healthStatus === "ready" && health
+                ? `${health.customers_count.toLocaleString("en-US")} Customers Ready`
+                : healthStatus === "error"
+                ? "API Connection Timed Out"
+                : "Warming up, this can take ~30s on first load"}
+            </span>
           </div>
+          {healthStatus === "error" && (
+            <div className="space-y-1 text-[10px] text-rose-300/90">
+              <p>{healthError ?? "Backend unreachable after 90 seconds."}</p>
+              <button
+                type="button"
+                onClick={() => setRetryToken((t) => t + 1)}
+                className="rounded border border-rose-400/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-medium text-rose-200 hover:bg-rose-500/25"
+              >
+                Retry Health Check
+              </button>
+            </div>
+          )}
           <p className="text-slate-500">Synthetic V2 Data · Simulation Only</p>
         </div>
       </aside>

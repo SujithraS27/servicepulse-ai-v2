@@ -45,7 +45,7 @@ export const SimulatorPage: React.FC = () => {
     const arms: { action: string; display_action: string; p: number; dCost: number; cCost: number }[] = [
       { action: "reminder", display_action: "Reminder Only", p: pRem, dCost: 0, cCost: 0 },
       { action: "proof_flex_slot", display_action: "Proof + Flexible Slot", p: 0.56, dCost: 0, cCost: 2 },
-      { action: "discount", display_action: "Discount ($25)", p: 0.5, dCost: discountCost, cCost: 0 },
+      { action: "discount", display_action: `Discount ($${discountCost})`, p: 0.5, dCost: discountCost, cCost: 0 },
       { action: "advisor_call", display_action: "Advisor Call", p: 0.48, dCost: 0, cCost: 8 },
     ];
     const all_actions: SimActionComparison[] = arms.map((arm) => {
@@ -54,7 +54,7 @@ export const SimulatorPage: React.FC = () => {
         action: arm.action,
         display_action: arm.display_action,
         eligible: true,
-        eligibility_reason: "Illustrative slide-4 scenario (SMS/Email/Call assumed active)",
+        eligibility_reason: `Illustrative slide-4 scenario (P(book)=${(arm.p * 100).toFixed(0)}%, illustrative booking probabilities from deck slide 4)`,
         p_book_action: arm.p,
         p_book_reminder: pRem,
         attend_rate: attendRate,
@@ -126,7 +126,7 @@ export const SimulatorPage: React.FC = () => {
           onClick={() => {
             setIsDeckPreset(true);
             setAction("proof_flex_slot");
-            setDiscountCost(25);
+            setDiscountCost(12);
             setAttendRate(0.8);
             setMargin(120);
           }}
@@ -148,6 +148,7 @@ export const SimulatorPage: React.FC = () => {
               value={customerId}
               onChange={(e) => {
                 setIsDeckPreset(false);
+                setDiscountCost(25);
                 setCustomerId(Number(e.target.value));
               }}
               className="w-full truncate rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-sm text-slate-100"
@@ -173,13 +174,15 @@ export const SimulatorPage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Discount Amount ($)</label>
+            <label className="block text-xs text-slate-400 mb-1">
+              Discount Amount ($){isDeckPreset ? " · 10% = $12" : ""}
+            </label>
             <input
               type="number"
               min={0}
               max={200}
               value={discountCost}
-              disabled={action !== "discount"}
+              disabled={!isDeckPreset && action !== "discount"}
               onChange={(e) => setDiscountCost(Number(e.target.value))}
               className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-sm text-slate-100 disabled:opacity-40"
             />
@@ -225,6 +228,11 @@ export const SimulatorPage: React.FC = () => {
               <Badge variant="cyan">{res.simulated_label}</Badge>
             </div>
             <p className="mt-2 font-mono text-xs text-slate-400">Formula: {res.formula}</p>
+            {isDeckPreset && (
+              <p className="mt-1.5 text-xs text-amber-200/90">
+                Using illustrative booking probabilities from deck slide 4 (Reminder 28%, Proof+Slot 56%, Discount 50%, Advisor Call 48%); adjust Margin, Discount ($12 = 10% of $120 vs. $25 canonical), and Attendance above to recompute net value live.
+              </p>
+            )}
           </Card>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -241,7 +249,9 @@ export const SimulatorPage: React.FC = () => {
                   </p>
                   <div className="space-y-1 text-xs text-slate-300 pt-2 border-t border-navy-700/60">
                     <div className="flex justify-between">
-                      <span className="text-slate-400">P(book | action)</span>
+                      <span className="text-slate-400">
+                        P(book | action){isDeckPreset ? " (slide 4)" : ""}
+                      </span>
                       <span className="font-mono">{(a.p_book_action * 100).toFixed(1)}%</span>
                     </div>
                     <div className="flex justify-between">

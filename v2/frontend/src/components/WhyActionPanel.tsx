@@ -102,6 +102,12 @@ export const WhyActionPanel: React.FC<Props> = ({ detail }) => {
             {detail.playbook_signal.has_signal ? ` (${detail.playbook_signal.evidence})` : ""} →{" "}
             <span className="text-slate-100">{detail.playbook_signal.associated_action}</span>
           </p>
+          {detail.playbook_signal.precedence_reason && (
+            <p className="text-[11px] text-cyan-200/90">
+              <span className="font-medium text-slate-300">Playbook suggests → Net-value engine decides:</span>{" "}
+              <span className="font-mono">{detail.playbook_signal.precedence_reason}</span>
+            </p>
+          )}
           {detail.playbook_signal.inspection_photo_note && (
             <p className="text-[11px] text-amber-300">{detail.playbook_signal.inspection_photo_note}</p>
           )}

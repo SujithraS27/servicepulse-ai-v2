@@ -127,6 +127,17 @@ export const ExperimentsPage: React.FC = () => {
     random_discount: Number((data.seed42_qini_curves?.discount?.random_values?.[idx] ?? 0).toFixed(1)),
   }));
 
+  const v1TieredPolicy = data.policies.find((p) => p.policy === "risk_targeted_v1_tiered");
+  const upliftPolicy = data.policies.find((p) => p.policy === "uplift_targeted");
+  const v1DiscPerComp =
+    v1TieredPolicy && v1TieredPolicy.incremental_completions > 0
+      ? v1TieredPolicy.discount_cost / v1TieredPolicy.incremental_completions
+      : 0;
+  const upDiscPerComp =
+    upliftPolicy && upliftPolicy.incremental_completions > 0
+      ? upliftPolicy.discount_cost / upliftPolicy.incremental_completions
+      : 0;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -170,6 +181,18 @@ export const ExperimentsPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        {v1TieredPolicy && upliftPolicy && (
+          <div className="border-t border-navy-700/70 bg-navy-950/60 px-4 py-3 text-xs text-slate-300 leading-relaxed">
+            <span className="font-semibold text-cyan-300">Efficiency vs. Volume Tradeoff: </span>
+            Uplift-Targeted does not win on raw incremental completions or gross incremental revenue (Risk-Targeted V1 Tiered:{" "}
+            {fmtUsd(v1TieredPolicy.net_contribution, 0, true)} net, +{fmtInt(v1TieredPolicy.incremental_completions)} completions,{" "}
+            {fmtUsd(v1TieredPolicy.gross_incremental_revenue, 0)} gross vs. Uplift-Targeted:{" "}
+            {fmtUsd(upliftPolicy.net_contribution, 0, true)} net, +{fmtInt(upliftPolicy.incremental_completions)} completions,{" "}
+            {fmtUsd(upliftPolicy.gross_incremental_revenue, 0)} gross). Its advantage is efficiency:{" "}
+            {(upliftPolicy.roi * 100).toFixed(1)}% ROI vs. {(v1TieredPolicy.roi * 100).toFixed(1)}%, with lower discount cost per
+            completion ({fmtUsd(upDiscPerComp)} vs. {fmtUsd(v1DiscPerComp)}).
+          </div>
+        )}
       </Card>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

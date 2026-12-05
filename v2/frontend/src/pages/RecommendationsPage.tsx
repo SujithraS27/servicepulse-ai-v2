@@ -168,9 +168,17 @@ export const RecommendationsPage: React.FC = () => {
                 active ? "border-cyan-400 bg-cyan-500/15" : "border-navy-600/70 bg-navy-900/80 hover:bg-navy-800"
               }`}
             >
-              <div className="text-xs font-medium text-slate-400">{a.display_action}</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-medium text-slate-400">{a.display_action}</div>
+                {a.action === "proof_flex_slot" && <Badge variant="medium">Provisional</Badge>}
+              </div>
               <div className="mt-1 text-xl font-semibold text-slate-50">{fmtInt(a.count)}</div>
               <div className="mt-1 text-xs font-mono text-teal-300">Sim. NV: {fmtUsd(a.total_sim_net_value, 0)}</div>
+              {a.action === "proof_flex_slot" && (
+                <p className="mt-1.5 text-[10px] leading-snug text-amber-200/90">
+                  Provisional default arm. Qini AUQC ~ -3.00 +/- 9.39, effect unproven; first arm the randomized pilot validates.
+                </p>
+              )}
             </button>
           );
         })}

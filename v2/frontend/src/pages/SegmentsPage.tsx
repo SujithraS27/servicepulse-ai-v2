@@ -80,9 +80,19 @@ export const SegmentsPage: React.FC = () => {
                 <span className="text-slate-400">Mean Sim. Net Value</span>
                 <span className="font-mono text-cyan-300">{fmtUsd(s.mean_sim_net_value)}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between items-start gap-2">
                 <span className="text-slate-400">Top Action</span>
-                <span className="font-medium text-slate-100">{s.top_action}</span>
+                <div className="text-right">
+                  <span className="font-medium text-slate-100">{s.top_action}</span>
+                  {s.top_action.toLowerCase().includes("proof") && (
+                    <div className="mt-1 flex flex-col items-end gap-1">
+                      <Badge variant="medium">Provisional default arm</Badge>
+                      <span className="text-[10px] leading-snug text-amber-200/90 max-w-[210px]">
+                        Provisional default arm. Qini AUQC ~ -3.00 +/- 9.39, effect unproven; first arm the randomized pilot validates.
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
               {s.borderline_count !== undefined && (
                 <div className="flex justify-between pt-1 border-t border-navy-800/80">
@@ -98,7 +108,20 @@ export const SegmentsPage: React.FC = () => {
       </div>
 
       <p className="text-xs text-amber-300/90 -mt-3">
-        Segment shares are threshold-sensitive (see sensitivity table below) and reflect simulator uplift assumptions, not observed behaviour. Uplift evaluation uses simulator ground truth (circular); Proof + Flexible Slot has Qini AUQC near zero (-3.00 ± 9.39), so its effect is unproven pending a randomized pilot.
+        Segment shares are threshold-sensitive (see{" "}
+        <a
+          href="#segment-threshold-sensitivity"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById("segment-threshold-sensitivity")?.scrollIntoView({ behavior: "smooth" });
+          }}
+          className="underline decoration-amber-300/70 hover:text-amber-200 font-medium"
+        >
+          Segment Threshold Sensitivity table below
+        </a>
+        ) and reflect simulator uplift assumptions, not observed behaviour. Share ranges 63.5%-87.2% depending on uplift
+        threshold. Uplift evaluation uses simulator ground truth (circular); Proof + Flexible Slot has Qini AUQC near zero
+        (-3.00 ± 9.39), so its effect is unproven pending a randomized pilot.
       </p>
 
       <Card className="p-5">
@@ -117,7 +140,8 @@ export const SegmentsPage: React.FC = () => {
       </Card>
 
       {data.threshold_sensitivity && data.threshold_sensitivity.length > 0 && (
-        <Card className="overflow-hidden">
+        <div id="segment-threshold-sensitivity">
+          <Card className="overflow-hidden">
           <div className="px-4 py-3 border-b border-navy-600/70">
             <h2 className="text-sm font-semibold text-slate-200">Segment Threshold Sensitivity (Share % of 25,000 Customers)</h2>
           </div>
@@ -147,7 +171,8 @@ export const SegmentsPage: React.FC = () => {
               </tbody>
             </table>
           </div>
-        </Card>
+          </Card>
+        </div>
       )}
     </div>
   );

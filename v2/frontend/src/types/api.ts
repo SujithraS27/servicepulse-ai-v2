@@ -147,6 +147,7 @@ export interface CustomerDetailResponse {
     evidence: string;
     playbook_action: string | null;
     associated_action: string;
+    precedence_reason?: string | null;
     inspection_photo_note: string | null;
   };
   service_history: ServiceHistoryItem[];

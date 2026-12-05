@@ -94,9 +94,27 @@ export function StatCard({
 
 export function LoadingState({ message = "Loading intelligence data..." }: { message?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-navy-600/60 bg-navy-900/60 p-12 text-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
-      <p className="mt-3 text-sm text-slate-300">{message}</p>
+    <div className="space-y-4">
+      <div className="flex flex-col items-center justify-center rounded-xl border border-navy-600/60 bg-navy-900/60 p-8 text-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+        <p className="mt-3 text-sm font-medium text-slate-200">{message}</p>
+        <p className="mt-1 text-xs text-slate-400">Warming up backend if cold-starting (~30s on first load)...</p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 animate-pulse" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-24 rounded-xl border border-navy-700/60 bg-navy-900/50 p-4 space-y-2">
+            <div className="h-3 w-24 rounded bg-navy-700/70" />
+            <div className="h-6 w-20 rounded bg-navy-700/80" />
+            <div className="h-2.5 w-32 rounded bg-navy-800/80" />
+          </div>
+        ))}
+      </div>
+      <div className="h-44 rounded-xl border border-navy-700/60 bg-navy-900/50 p-4 animate-pulse space-y-3" aria-hidden="true">
+        <div className="h-3.5 w-48 rounded bg-navy-700/70" />
+        <div className="h-3 w-full rounded bg-navy-800/80" />
+        <div className="h-3 w-5/6 rounded bg-navy-800/80" />
+        <div className="h-3 w-4/6 rounded bg-navy-800/80" />
+      </div>
     </div>
   );
 }

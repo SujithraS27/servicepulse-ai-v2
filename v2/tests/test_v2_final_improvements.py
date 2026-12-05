@@ -59,6 +59,8 @@ def test_customer_profile_includes_non_overriding_playbook_signal():
         assert prof.playbook_signal["has_signal"] is True
         assert prof.playbook_signal["signal_key"] == "declined_job_still_due"
         assert "Roadmap" in prof.playbook_signal["associated_action"]
+        assert prof.playbook_signal["precedence_reason"] is not None
+        assert "Net-value engine selected" not in prof.playbook_signal["precedence_reason"]
         assert prof.playbook_signal["inspection_photo_note"] is not None
     finally:
         db.close()

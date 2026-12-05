@@ -520,7 +520,11 @@ def get_customer_detail(customer_id: int, db: Session) -> Optional[Dict[str, Any
 
 def _build_customer_playbook_context(row: pd.Series, has_declined_jobs: bool) -> Dict[str, Any]:
     """Attach explanatory signal-to-action mapping without altering Net-Value selection."""
-    from v2.backend.services.phase_a_service import SIGNAL_DEFINITIONS, evaluate_row_playbook_signal
+    from v2.backend.services.phase_a_service import (
+        SIGNAL_DEFINITIONS,
+        _explain_precedence,
+        evaluate_row_playbook_signal,
+    )
 
     sig = evaluate_row_playbook_signal(row)
     by_key = {d["signal_key"]: d for d in SIGNAL_DEFINITIONS}
@@ -532,6 +536,7 @@ def _build_customer_playbook_context(row: pd.Series, has_declined_jobs: bool) ->
             "evidence": "None",
             "playbook_action": None,
             "associated_action": "Guided solely by 5-arm T-learner Net Value & guardrails",
+            "precedence_reason": None,
             "inspection_photo_note": (
                 "Inspection photos roadmap placeholder: synthetic V2 DB stores declined service lines without photo attachments."
                 if has_declined_jobs
@@ -539,6 +544,7 @@ def _build_customer_playbook_context(row: pd.Series, has_declined_jobs: bool) ->
             ),
         }
     meta = by_key.get(sig["signal_key"], {})
+    precedence_reason = _explain_precedence(row, sig["playbook_action"])
     return {
         "has_signal": True,
         "signal_key": sig["signal_key"],
@@ -548,6 +554,7 @@ def _build_customer_playbook_context(row: pd.Series, has_declined_jobs: bool) ->
         "associated_action": meta.get(
             "associated_action", ACTION_DISPLAY_NAMES.get(sig["playbook_action"], sig["playbook_action"])
         ),
+        "precedence_reason": precedence_reason,
         "inspection_photo_note": (
             "Inspection photos roadmap placeholder: no inspection photos stored in synthetic V2 DB; runtime uses Discount/Reminder fallback."
             if (has_declined_jobs or sig["signal_key"] == "declined_job_still_due")
