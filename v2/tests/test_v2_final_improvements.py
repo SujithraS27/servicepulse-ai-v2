@@ -431,3 +431,11 @@ def test_overview_headline_completion_reconciliation_table():
     assert comp[1]["metric"] == "888"
     assert "single-seed test replay" in comp[1]["label"].lower()
     assert "full-population expected" in comp[2]["label"].lower()
+
+
+def test_phase_a_wallet_share_mean_and_pooled_labels():
+    from pathlib import Path
+
+    src = Path("v2/frontend/src/pages/PhaseAPage.tsx").read_text(encoding="utf-8")
+    assert "Mean per vehicle:" in src
+    assert "Pooled categories:" in src

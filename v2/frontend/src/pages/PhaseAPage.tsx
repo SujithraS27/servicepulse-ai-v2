@@ -258,9 +258,12 @@ export const PhaseAPage: React.FC = () => {
               <span className="text-slate-400 uppercase text-[11px]">Wallet Share / Vehicle</span>
               <Badge variant="cyan">{kpis.wallet_share.label}</Badge>
             </div>
-            <div className="text-xl font-mono font-semibold text-cyan-300">{kpis.wallet_share.mean_wallet_share_pct}%</div>
+            <div className="text-base font-mono font-semibold text-cyan-300">
+              Mean per vehicle: {kpis.wallet_share.mean_wallet_share_pct}%
+            </div>
             <div className="text-slate-300 font-mono">
-              {fmtInt(kpis.wallet_share.numerator_completed_categories)} / {fmtInt(kpis.wallet_share.denominator_due_categories)} due categories ({kpis.wallet_share.aggregate_ratio_pct}%)
+              Pooled categories: {kpis.wallet_share.aggregate_ratio_pct}% (
+              {fmtInt(kpis.wallet_share.numerator_completed_categories)} / {fmtInt(kpis.wallet_share.denominator_due_categories)})
             </div>
             <p className="text-[11px] text-slate-400">{kpis.wallet_share.definition}</p>
           </div>
