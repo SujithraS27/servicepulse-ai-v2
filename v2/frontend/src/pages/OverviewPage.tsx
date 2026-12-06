@@ -55,7 +55,7 @@ interface OverviewData {
 
 const SEG_COLORS = ["#22d3ee", "#2dd4bf", "#64748b", "#f59e0b"];
 
-export const OverviewPage: React.FC = () => {
+export const OverviewPage: React.FC<{ role?: "manager" | "advisor" }> = ({ role = "manager" }) => {
   const [data, setData] = useState<OverviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deckFlagPct, setDeckFlagPct] = useState(20);
@@ -126,8 +126,8 @@ export const OverviewPage: React.FC = () => {
         />
         <StatCard
           label="Recoverable Net Value"
-          value={fmtUsd(kpis.potential_recoverable_revenue, 0)}
-          sublabel="Override-3 uplift policy"
+          value={role === "manager" ? fmtUsd(kpis.potential_recoverable_revenue, 0) : "Manager Only"}
+          sublabel={role === "manager" ? "Manager view · Override-3 policy" : "Switch to Manager role for aggregate NV"}
           icon={<TrendingUp className="h-4 w-4 text-cyan-400" />}
           simulated
         />

@@ -39,7 +39,7 @@ interface RecommendationsData {
   }[];
 }
 
-export const RecommendationsPage: React.FC = () => {
+export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = ({ role = "manager" }) => {
   const [data, setData] = useState<RecommendationsData | null>(null);
   const [selectionMode, setSelectionMode] = useState<"uplift" | "rule_based">("uplift");
   const [actionFilter, setActionFilter] = useState("all");
@@ -106,7 +106,9 @@ export const RecommendationsPage: React.FC = () => {
           <h1 className="text-xl font-semibold text-slate-50">Win-Back Recommendations</h1>
           <p className="text-sm text-slate-400">{data.simulated_note}</p>
           <p className="text-xs text-slate-400 mt-0.5">
-            Offline CSV handoff for advisor teams (no live CRM integration or automated task writeback implemented; Never-Offered rows include a manager-review tag only).
+            {role === "manager"
+              ? "Manager view: aggregate Net Value & never-offered gap review tags enabled (Demo roles; real RBAC is roadmap · offline CSV handoff only)."
+              : "Advisor view: eligible daily outreach actions only; switch to Manager role for aggregate Net Value & never-offered reviews (Demo roles; real RBAC is roadmap)."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -204,7 +206,9 @@ export const RecommendationsPage: React.FC = () => {
                 {a.action === "proof_flex_slot" && <Badge variant="medium">Provisional</Badge>}
               </div>
               <div className="mt-1 text-xl font-semibold text-slate-50">{fmtInt(a.count)}</div>
-              <div className="mt-1 text-xs font-mono text-teal-300">Sim. NV: {fmtUsd(a.total_sim_net_value, 0)}</div>
+              <div className="mt-1 text-xs font-mono text-teal-300">
+                {role === "manager" ? `Sim. NV: ${fmtUsd(a.total_sim_net_value, 0)}` : "Manager only (aggregate NV)"}
+              </div>
               {a.action === "proof_flex_slot" && (
                 <p className="mt-1.5 text-[10px] leading-snug text-amber-200/90">
                   Provisional default arm (Qini AUQC ~ -3.00 +/- 9.39). Deck scenario is illustrative; model evidence for this arm is not yet distinguishable from zero. First arm the randomized pilot validates.
