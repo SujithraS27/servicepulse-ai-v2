@@ -55,3 +55,15 @@ def test_pilot_design_summary_safeguards():
     assert by_id["opt_out_spike"]["threshold_value"] == 1.5
     assert by_id["advisor_daily_cap"]["threshold_value"] == 15
     assert all(r["status"] == "Proposed (Unvalidated)" for r in s1["stop_rules"])
+
+
+def test_pilot_design_supports_configurable_allocation_ratio():
+    s90 = get_pilot_design_summary(treatment_share=0.90, seed=42)
+    s80 = get_pilot_design_summary(treatment_share=0.80, seed=42)
+    s50 = get_pilot_design_summary(treatment_share=0.50, seed=42)
+
+    assert s80["sample_size"]["allocation_ratio_r"] == 4.0
+    assert s50["sample_size"]["allocation_ratio_r"] == 1.0
+    assert s50["sample_size"]["total_n"] < s80["sample_size"]["total_n"] < s90["sample_size"]["total_n"]
+    assert s80["randomisation_preview"]["holdout_n"] == 5000
+    assert s80["randomisation_preview"]["treatment_n"] == 20000

@@ -133,33 +133,35 @@ def get_pilot_design_summary(
     mde_pp: float = 3.0,
     alpha: float = 0.05,
     power: float = 0.80,
+    treatment_share: float = 0.90,
     seed: int = 42,
     opt_out_stop_pp: float = 1.0,
     complaint_mult_stop: float = 2.0,
     advisor_cap_stop: int = 20,
     min_net_contrib_stop: float = 0.0,
 ) -> Dict[str, Any]:
-    """Return read-only pilot sample-size, readiness checklist, 90:10 balance preview, and proposed stop rules."""
+    """Return read-only pilot sample-size, readiness checklist, holdout balance preview, and proposed stop rules."""
+    share = float(min(0.95, max(0.50, treatment_share)))
     calc = compute_unequal_two_prop_sample_size(
         baseline_rate=baseline_rate,
         mde_pp=mde_pp,
         alpha=alpha,
         power=power,
-        treatment_share=0.90,
+        treatment_share=share,
     )
     bench_3pp = compute_unequal_two_prop_sample_size(
-        baseline_rate=baseline_rate, mde_pp=3.0, alpha=alpha, power=power, treatment_share=0.90
+        baseline_rate=baseline_rate, mde_pp=3.0, alpha=alpha, power=power, treatment_share=share
     )
     bench_5pp = compute_unequal_two_prop_sample_size(
-        baseline_rate=baseline_rate, mde_pp=5.0, alpha=alpha, power=power, treatment_share=0.90
+        baseline_rate=baseline_rate, mde_pp=5.0, alpha=alpha, power=power, treatment_share=share
     )
 
-    # Deterministic in-memory 90:10 customer-level randomisation preview (read-only; never persisted)
+    # Deterministic in-memory customer-level randomisation preview (read-only; never persisted)
     store = get_customer_store()
     df = store.df[["customer_id", "dealership_name", "risk_category", "segment"]].copy()
     rng = np.random.default_rng(int(seed))
     n = len(df)
-    target_holdout = int(round(0.10 * n))
+    target_holdout = int(round((1.0 - share) * n))
     perm = rng.permutation(n)
     arm_arr = np.full(n, "treatment", dtype=object)
     arm_arr[perm[:target_holdout]] = "holdout"
@@ -237,7 +239,7 @@ def get_pilot_design_summary(
         baseline_rate=baseline_rate,
         alpha=alpha,
         power=power,
-        treatment_share=0.90,
+        treatment_share=share,
     )
 
     return {

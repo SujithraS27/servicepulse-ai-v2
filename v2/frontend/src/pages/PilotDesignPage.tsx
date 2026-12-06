@@ -72,6 +72,7 @@ export const PilotDesignPage: React.FC = () => {
   const [mdePp, setMdePp] = useState(3.0);
   const [alpha, setAlpha] = useState(0.05);
   const [power, setPower] = useState(0.8);
+  const [treatmentShare, setTreatmentShare] = useState(0.9);
   const [seed, setSeed] = useState(42);
   const [optOutStopPp, setOptOutStopPp] = useState(1.0);
   const [complaintMultStop, setComplaintMultStop] = useState(2.0);
@@ -88,6 +89,7 @@ export const PilotDesignPage: React.FC = () => {
       mde_pp: String(mdePp),
       alpha: String(alpha),
       power: String(power),
+      treatment_share: String(treatmentShare),
       seed: String(seed),
       opt_out_stop_pp: String(optOutStopPp),
       complaint_mult_stop: String(complaintMultStop),
@@ -102,7 +104,7 @@ export const PilotDesignPage: React.FC = () => {
 
   useEffect(() => {
     load();
-  }, [baselineRate, mdePp, alpha, power, seed, optOutStopPp, complaintMultStop, advisorCapStop, minNetContribStop]);
+  }, [baselineRate, mdePp, alpha, power, treatmentShare, seed, optOutStopPp, complaintMultStop, advisorCapStop, minNetContribStop]);
 
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (!data) return <LoadingState message="Loading pilot design calculator & readiness..." />;
@@ -123,12 +125,25 @@ export const PilotDesignPage: React.FC = () => {
       <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-100">
-            Two-Proportion Unequal-Allocation Sample-Size Calculator (90% Treatment / 10% Holdout)
+            Two-Proportion Unequal-Allocation Sample-Size Calculator ({Math.round(treatmentShare * 100)}% Treatment / {Math.round((1 - treatmentShare) * 100)}% Holdout)
           </h2>
           <Badge variant="cyan">r = {data.sample_size.allocation_ratio_r}:1 Allocation</Badge>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+          <label className="space-y-1">
+            <span className="text-slate-400 block">Allocation Ratio</span>
+            <select
+              value={String(treatmentShare)}
+              onChange={(e) => setTreatmentShare(Number(e.target.value) || 0.9)}
+              className="w-full rounded border border-navy-600 bg-navy-950 px-2.5 py-1.5 font-mono text-slate-100"
+            >
+              <option value="0.9">90:10 Holdout</option>
+              <option value="0.8">80:20 Holdout</option>
+              <option value="0.75">75:25 Holdout</option>
+              <option value="0.5">50:50 Balanced</option>
+            </select>
+          </label>
           <label className="space-y-1">
             <span className="text-slate-400 block">Baseline Rate (p₀)</span>
             <input
@@ -181,13 +196,13 @@ export const PilotDesignPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3">
-            <div className="text-[11px] uppercase text-slate-400">Treatment Group (90%)</div>
+            <div className="text-[11px] uppercase text-slate-400">Treatment Group ({Math.round(treatmentShare * 100)}%)</div>
             <div className="text-xl font-mono font-semibold text-cyan-300 mt-1">
               {fmtInt(data.sample_size.treatment_n)}
             </div>
           </div>
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3">
-            <div className="text-[11px] uppercase text-slate-400">Holdout Group (10%)</div>
+            <div className="text-[11px] uppercase text-slate-400">Holdout Group ({Math.round((1 - treatmentShare) * 100)}%)</div>
             <div className="text-xl font-mono font-semibold text-teal-300 mt-1">
               {fmtInt(data.sample_size.holdout_n)}
             </div>
@@ -198,6 +213,10 @@ export const PilotDesignPage: React.FC = () => {
               {fmtInt(data.sample_size.total_n)}
             </div>
           </div>
+        </div>
+
+        <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/20 px-3.5 py-2.5 text-xs text-slate-200">
+          <span className="font-semibold text-cyan-300">Recommended Rollout Path:</span> Run shadow mode in one dealership with holdout, then multi-store pooling to detect +3 pp.
         </div>
 
         <div className="rounded bg-navy-950/70 border border-navy-700/60 p-3 text-xs text-slate-300 space-y-1">

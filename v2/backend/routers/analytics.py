@@ -141,18 +141,20 @@ def pilot_design(
     mde_pp: float = Query(default=3.0, ge=0.5, le=40.0),
     alpha: float = Query(default=0.05, ge=0.001, le=0.25),
     power: float = Query(default=0.80, ge=0.50, le=0.99),
+    treatment_share: float = 0.90,
     seed: int = Query(default=42, ge=0),
     opt_out_stop_pp: float = Query(default=1.0, ge=0.1, le=20.0),
     complaint_mult_stop: float = Query(default=2.0, ge=1.1, le=10.0),
     advisor_cap_stop: int = Query(default=20, ge=1, le=200),
     min_net_contrib_stop: float = Query(default=0.0),
 ) -> Dict[str, Any]:
-    """Additive read-only endpoint for Pilot Design sample size, readiness, 90:10 balance, and proposed stop rules."""
+    """Additive read-only endpoint for Pilot Design sample size, readiness, holdout balance, and proposed stop rules."""
     return get_pilot_design_summary(
         baseline_rate=baseline_rate,
         mde_pp=mde_pp,
         alpha=alpha,
         power=power,
+        treatment_share=treatment_share,
         seed=seed,
         opt_out_stop_pp=opt_out_stop_pp,
         complaint_mult_stop=complaint_mult_stop,
