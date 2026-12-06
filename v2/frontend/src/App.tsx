@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -15,18 +15,28 @@ import {
 } from "lucide-react";
 import { api } from "./api/client";
 import type { HealthResponse } from "./types/api";
-import { OverviewPage } from "./pages/OverviewPage";
-import { CustomerIntelligencePage } from "./pages/CustomerIntelligencePage";
-import { ChurnIntelligencePage } from "./pages/ChurnIntelligencePage";
-import { WalletGapPage } from "./pages/WalletGapPage";
-import { SegmentsPage } from "./pages/SegmentsPage";
-import { RecommendationsPage } from "./pages/RecommendationsPage";
-import { SimulatorPage } from "./pages/SimulatorPage";
-import { ExperimentsPage } from "./pages/ExperimentsPage";
-import { ModelPerformancePage } from "./pages/ModelPerformancePage";
-import { GovernancePage } from "./pages/GovernancePage";
-import { PilotDesignPage } from "./pages/PilotDesignPage";
-import { PhaseAPage } from "./pages/PhaseAPage";
+import { LoadingState } from "./components/ui";
+
+const OverviewPage = lazy(() => import("./pages/OverviewPage").then((m) => ({ default: m.OverviewPage })));
+const CustomerIntelligencePage = lazy(() =>
+  import("./pages/CustomerIntelligencePage").then((m) => ({ default: m.CustomerIntelligencePage }))
+);
+const ChurnIntelligencePage = lazy(() =>
+  import("./pages/ChurnIntelligencePage").then((m) => ({ default: m.ChurnIntelligencePage }))
+);
+const WalletGapPage = lazy(() => import("./pages/WalletGapPage").then((m) => ({ default: m.WalletGapPage })));
+const SegmentsPage = lazy(() => import("./pages/SegmentsPage").then((m) => ({ default: m.SegmentsPage })));
+const RecommendationsPage = lazy(() =>
+  import("./pages/RecommendationsPage").then((m) => ({ default: m.RecommendationsPage }))
+);
+const SimulatorPage = lazy(() => import("./pages/SimulatorPage").then((m) => ({ default: m.SimulatorPage })));
+const ExperimentsPage = lazy(() => import("./pages/ExperimentsPage").then((m) => ({ default: m.ExperimentsPage })));
+const ModelPerformancePage = lazy(() =>
+  import("./pages/ModelPerformancePage").then((m) => ({ default: m.ModelPerformancePage }))
+);
+const GovernancePage = lazy(() => import("./pages/GovernancePage").then((m) => ({ default: m.GovernancePage })));
+const PilotDesignPage = lazy(() => import("./pages/PilotDesignPage").then((m) => ({ default: m.PilotDesignPage })));
+const PhaseAPage = lazy(() => import("./pages/PhaseAPage").then((m) => ({ default: m.PhaseAPage })));
 
 type NavKey =
   | "overview"
@@ -193,7 +203,7 @@ export function App() {
                 ? `${health.customers_count.toLocaleString("en-US")} Customers Ready`
                 : healthStatus === "error"
                 ? "API Connection Timed Out"
-                : "Warming up, this can take ~30s on first load"}
+                : "Waking the server... (~30-90s on cold start)"}
             </span>
           </div>
           {healthStatus === "error" && (
@@ -247,7 +257,14 @@ export function App() {
             </div>
           </div>
         </div>
-        {renderPage()}
+        {healthStatus === "connecting" && (
+          <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/20 px-4 py-2 text-xs text-cyan-200 flex items-center justify-between gap-2">
+            <span>Waking the server... Polling backend health for up to 90s during cold start.</span>
+          </div>
+        )}
+        <Suspense fallback={<LoadingState message="Loading module..." />}>
+          {renderPage()}
+        </Suspense>
       </main>
     </div>
   );

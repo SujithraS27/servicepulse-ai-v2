@@ -26,6 +26,7 @@ def _load_eval_json(rel_path: str) -> Dict[str, Any]:
     return json.loads((ARTIFACTS_DIR / rel_path).read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
 def get_executive_overview() -> Dict[str, Any]:
     store = get_customer_store()
     df = store.df
@@ -219,6 +220,7 @@ def get_executive_overview() -> Dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=1)
 def get_churn_intelligence() -> Dict[str, Any]:
     store = get_customer_store()
     df = store.df
@@ -270,6 +272,7 @@ def get_churn_intelligence() -> Dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=1)
 def get_wallet_gap_summary() -> Dict[str, Any]:
     import sqlite3
     from v2.backend.config import DB_PATH
@@ -349,6 +352,7 @@ def get_wallet_gap_summary() -> Dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=1)
 def get_segments_summary() -> Dict[str, Any]:
     store = get_customer_store()
     df = store.df
@@ -565,6 +569,7 @@ def run_what_if_simulation(req: SimulatorRequest) -> Optional[Dict[str, Any]]:
     }
 
 
+@lru_cache(maxsize=1)
 def get_experiment_analytics() -> Dict[str, Any]:
     p7 = _load_eval_json("phase7/phase7_summary.json")
     pol_df = pd.read_csv(ARTIFACTS_DIR / "phase7/policy_replay_per_seed.csv")
@@ -613,6 +618,7 @@ def get_experiment_analytics() -> Dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=1)
 def get_model_performance() -> Dict[str, Any]:
     from sklearn.calibration import calibration_curve
     from sklearn.metrics import confusion_matrix, precision_recall_curve, roc_curve

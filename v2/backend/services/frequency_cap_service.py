@@ -86,6 +86,9 @@ def update_frequency_cap_settings(
         conn.commit()
     finally:
         conn.close()
+    if db_path is None:
+        from v2.backend.services.analytics_service import get_executive_overview
+        get_executive_overview.cache_clear()
     return get_frequency_cap_settings(target)
 
 
