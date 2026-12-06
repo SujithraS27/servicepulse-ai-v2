@@ -405,3 +405,17 @@ def test_wallet_gap_confidence_varies_across_low_medium_high():
         if cc["Low"] > 0:
             saw_low = True
     assert saw_high and saw_med and saw_low
+
+
+def test_segments_conservative_view_strictest_threshold():
+    from pathlib import Path
+    from v2.backend.routers.analytics import customer_segments
+
+    seg = customer_segments()
+    sens = seg["threshold_sensitivity"]
+    strictest = max(sens, key=lambda r: (r["uplift_threshold_pp"], r["sure_thing_pbook_threshold_pct"]))
+    assert strictest["uplift_threshold_pp"] == 8
+    assert strictest["Persuadables"] == 63.5
+    seg_src = Path("v2/frontend/src/pages/SegmentsPage.tsx").read_text(encoding="utf-8")
+    assert "Conservative view" in seg_src
+    assert "The synthetic simulator is optimistic; real shares must be recalibrated in the pilot." in seg_src

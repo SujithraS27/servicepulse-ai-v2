@@ -45,6 +45,23 @@ export const SegmentsPage: React.FC = () => {
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (!data) return <LoadingState message="Loading uplift segments..." />;
 
+  const totalCustomers = data.segments.reduce((acc, s) => acc + s.count, 0) || 25000;
+  const strictestRow = (data.threshold_sensitivity ?? []).reduce<SegmentsData["threshold_sensitivity"][number] | null>(
+    (best, row) => {
+      if (!best) return row;
+      if (row.uplift_threshold_pp !== best.uplift_threshold_pp) {
+        return row.uplift_threshold_pp > best.uplift_threshold_pp ? row : best;
+      }
+      return row.sure_thing_pbook_threshold_pct > best.sure_thing_pbook_threshold_pct ? row : best;
+    },
+    null
+  );
+  const conservativeCount = (segName: "Persuadables" | "Sure Things" | "Lost Causes" | "Sleeping Dogs"): number | null => {
+    if (!strictestRow) return null;
+    const pct = strictestRow[segName];
+    return Math.round((pct / 100) * totalCustomers);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -56,13 +73,29 @@ export const SegmentsPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {data.segments.map((s) => (
-          <Card key={s.segment} className="p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-slate-100">{s.segment}</h2>
-              <Badge variant="teal">{(s.share * 100).toFixed(1)}%</Badge>
-            </div>
-            <p className="text-2xl font-semibold text-cyan-300">{fmtInt(s.count)}</p>
+        {data.segments.map((s) => {
+          const consCnt =
+            s.segment === "Persuadables" ||
+            s.segment === "Sure Things" ||
+            s.segment === "Lost Causes" ||
+            s.segment === "Sleeping Dogs"
+              ? conservativeCount(s.segment)
+              : null;
+          const consPct = strictestRow && s.segment in strictestRow ? strictestRow[s.segment as keyof typeof strictestRow] : null;
+          return (
+            <Card key={s.segment} className="p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-slate-100">{s.segment}</h2>
+                <Badge variant="teal">{(s.share * 100).toFixed(1)}%</Badge>
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-2xl font-semibold text-cyan-300">{fmtInt(s.count)}</p>
+                {s.segment === "Persuadables" && consCnt !== null && strictestRow && (
+                  <span className="text-[11px] font-mono text-amber-300">
+                    Conservative (&ge;{strictestRow.uplift_threshold_pp} pp): {fmtInt(consCnt)} ({Number(consPct).toFixed(1)}%)
+                  </span>
+                )}
+              </div>
             <div className="space-y-1 text-xs text-slate-300 pt-1 border-t border-navy-700/60">
               <div className="flex justify-between">
                 <span className="text-slate-400">Mean Churn Risk</span>
@@ -104,8 +137,28 @@ export const SegmentsPage: React.FC = () => {
               )}
             </div>
           </Card>
-        ))}
+          );
+        })}
       </div>
+
+      {strictestRow && (
+        <Card className="p-4 border-amber-500/35 space-y-1.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-amber-200">
+              Conservative view (strictest threshold &ge;{strictestRow.uplift_threshold_pp} pp uplift, &ge;{strictestRow.sure_thing_pbook_threshold_pct}% baseline P(book)):
+            </span>
+            <span className="font-mono text-cyan-300">
+              Persuadables {fmtInt(conservativeCount("Persuadables"))} ({strictestRow.Persuadables.toFixed(1)}%) · Sure Things{" "}
+              {fmtInt(conservativeCount("Sure Things"))} ({strictestRow["Sure Things"].toFixed(1)}%) · Lost Causes{" "}
+              {fmtInt(conservativeCount("Lost Causes"))} ({strictestRow["Lost Causes"].toFixed(1)}%) · Sleeping Dogs{" "}
+              {fmtInt(conservativeCount("Sleeping Dogs"))} ({strictestRow["Sleeping Dogs"].toFixed(1)}%)
+            </span>
+          </div>
+          <p className="text-amber-300/95">
+            The synthetic simulator is optimistic; real shares must be recalibrated in the pilot.
+          </p>
+        </Card>
+      )}
 
       <p className="text-xs text-amber-300/90 -mt-3">
         Segment shares are threshold-sensitive (see{" "}
