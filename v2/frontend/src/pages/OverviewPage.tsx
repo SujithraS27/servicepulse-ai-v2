@@ -63,6 +63,7 @@ export const OverviewPage: React.FC<{ role?: "manager" | "advisor" }> = ({ role 
   const [deckConvertPct, setDeckConvertPct] = useState(25);
   const [deckAttendPct, setDeckAttendPct] = useState(80);
   const [deckRoValue, setDeckRoValue] = useState(250);
+  const [showHowWeDiffer, setShowHowWeDiffer] = useState(false);
 
   const load = () => {
     setError(null);
@@ -450,6 +451,35 @@ export const OverviewPage: React.FC<{ role?: "manager" | "advisor" }> = ({ role 
           </div>
         </Card>
       )}
+
+      <Card className="p-4 space-y-2 text-xs text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setShowHowWeDiffer((v) => !v)}
+            className="text-left font-semibold text-cyan-300 hover:text-cyan-200 flex items-center gap-2"
+          >
+            <span>{showHowWeDiffer ? "▼" : "▶"} How we differ (Architecture vs. Generic Reminder Tools)</span>
+          </button>
+          <span className="text-[11px] text-amber-300">Competitor coverage to be validated.</span>
+        </div>
+        {showHowWeDiffer && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-navy-700/60">
+            <div className="rounded bg-navy-950/70 p-3 space-y-1">
+              <div className="font-semibold text-slate-200">Typical Rule-Based Scheduler</div>
+              <p className="text-slate-400">
+                Fixed mileage/time triggers send identical messages or discounts to everyone, often discounting Sure Things or irritating Sleeping Dogs without profit-level guardrails.
+              </p>
+            </div>
+            <div className="rounded bg-navy-950/70 p-3 space-y-1">
+              <div className="font-semibold text-cyan-300">ServicePulse AI V2 Approach</div>
+              <p className="text-slate-300">
+                Pairs calibrated skip-risk scoring with 5-arm incremental uplift &amp; Net Value selection, 6-category non-accusatory wallet-gap inference, and hard consent, Sleeping Dog, 20/day advisor capacity, and frequency caps (Competitor coverage to be validated).
+              </p>
+            </div>
+          </div>
+        )}
+      </Card>
 
       <Card className="p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
         <span>
