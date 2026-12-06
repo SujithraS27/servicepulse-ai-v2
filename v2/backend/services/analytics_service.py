@@ -346,6 +346,7 @@ def get_recommendations_queue(
     page_size: int = 15,
     max_contacts_30d: Optional[int] = None,
     min_gap_days: Optional[int] = None,
+    mode: str = "uplift",
     outcomes_db_path=None,
 ) -> Dict[str, Any]:
     from v2.backend.services.frequency_cap_service import (
@@ -353,9 +354,17 @@ def get_recommendations_queue(
         get_frequency_cap_settings,
         load_recent_channel_contacts,
     )
+    from v2.backend.services.phase_a_service import get_rule_based_recommendations_df
 
-    store = get_customer_store()
-    df = store.df
+    sel_mode = "rule_based" if str(mode or "uplift").strip().lower() == "rule_based" else "uplift"
+    act_col = "rule_action" if sel_mode == "rule_based" else "recommended_action"
+    nv_col = "rule_net_value" if sel_mode == "rule_based" else "estimated_incremental_net_value"
+
+    if sel_mode == "rule_based":
+        df = get_rule_based_recommendations_df()
+    else:
+        store = get_customer_store()
+        df = store.df
     cap_cfg = get_frequency_cap_settings(outcomes_db_path)
     eff_max = cap_cfg["max_contacts_30d"] if max_contacts_30d is None else int(max_contacts_30d)
     eff_gap = cap_cfg["min_gap_days"] if min_gap_days is None else int(min_gap_days)
@@ -363,27 +372,27 @@ def get_recommendations_queue(
 
     action_summary = []
     for act in ACTIONS:
-        sub = df[df["recommended_action"] == act]
+        sub = df[df[act_col] == act]
         action_summary.append({
             "action": act,
             "display_action": ACTION_DISPLAY_NAMES[act],
             "count": int(len(sub)),
-            "total_sim_net_value": round(float(sub["estimated_incremental_net_value"].sum()), 2),
+            "total_sim_net_value": round(float(sub[nv_col].sum()), 2),
         })
 
-    sub_df = df if (not action or action == "all") else df[df["recommended_action"] == action]
+    sub_df = df if (not action or action == "all") else df[df[act_col] == action]
     if risk_category and risk_category.lower() != "all":
         sub_df = sub_df[sub_df["risk_category"].str.lower() == risk_category.strip().lower()]
     if segment and segment.lower() != "all":
         sub_df = sub_df[sub_df["segment"].str.lower() == segment.strip().lower()]
-    sub_df = sub_df.sort_values("estimated_incremental_net_value", ascending=False, kind="mergesort")
+    sub_df = sub_df.sort_values(nv_col, ascending=False, kind="mergesort")
     total = int(len(sub_df))
     start = (page - 1) * page_size
     page_df = sub_df.iloc[start : start + page_size]
 
     items = []
     for _, r in page_df.iterrows():
-        act = str(r["recommended_action"])
+        act = str(r[act_col])
         sms_c = bool((r.get("sms_consent") or 0) == 1)
         email_c = bool((r.get("email_consent") or 0) == 1)
         call_c = bool((r.get("call_consent") or 0) == 1)
@@ -394,15 +403,22 @@ def get_recommendations_queue(
         comp = next((c for c in comps if c["action"] == act), comps[0])
 
         eff_act, _, cap_reason = get_effective_action_with_frequency_cap(
-            r, events_map, max_contacts_30d=eff_max, min_gap_days=eff_gap
+            r, events_map, max_contacts_30d=eff_max, min_gap_days=eff_gap, action_override=act
         )
         display_act = ACTION_DISPLAY_NAMES[eff_act]
         eligible_flag = (bool(comp["eligible"]) and eff_act != "none" and cap_reason is None)
-        elig_reason = cap_reason if cap_reason is not None else (
-            ("Blocked: opted out" if opt_o else "Suppressed: predicted Sleeping Dog")
-            if eff_act == "none"
-            else str(comp["eligibility_reason"])
-        )
+        if cap_reason is not None:
+            elig_reason = cap_reason
+        elif eff_act == "none":
+            elig_reason = (
+                str(r.get("rule_reason"))
+                if sel_mode == "rule_based" and r.get("rule_reason")
+                else ("Blocked: opted out" if opt_o else "Suppressed: predicted Sleeping Dog")
+            )
+        elif sel_mode == "rule_based" and r.get("rule_reason"):
+            elig_reason = str(r["rule_reason"])
+        else:
+            elig_reason = str(comp["eligibility_reason"])
 
         exp_contrib = round(comp["p_book_action"] * DEFAULT_ATTEND_RATE * (DEFAULT_SERVICE_MARGIN - comp["discount_cost"]), 2) if eff_act != "none" else round(float(r["p_book_none"]) * DEFAULT_ATTEND_RATE * DEFAULT_SERVICE_MARGIN, 2)
         items.append({
@@ -413,6 +429,7 @@ def get_recommendations_queue(
             "churn_probability": float(r["churn_prob"]),
             "risk_category": str(r["risk_category"]),
             "segment": str(r["segment"]),
+            "selection_mode": sel_mode,
             "recommended_action": eff_act,
             "display_action": display_act,
             "eligible": eligible_flag,
@@ -426,17 +443,22 @@ def get_recommendations_queue(
             "expected_contribution": exp_contrib,
             "contact_cost": float(comp["contact_cost"]),
             "discount_cost": float(comp["discount_cost"]),
-            "estimated_incremental_net_value": 0.0 if cap_reason is not None else float(r["estimated_incremental_net_value"]),
+            "estimated_incremental_net_value": 0.0 if cap_reason is not None else float(r[nv_col]),
         })
 
     return {
+        "selection_mode": sel_mode,
         "action_summary": action_summary,
         "frequency_cap_settings": {"max_contacts_30d": eff_max, "min_gap_days": eff_gap},
         "total": total,
         "page": page,
         "page_size": page_size,
         "items": items,
-        "simulated_note": "Simulated intervention effects based on V2 T-learner & Override-3 policy rules (not randomized live validation).",
+        "simulated_note": (
+            "Illustrative deterministic signal-to-action rule selector (hard guardrails preserved); Uplift Net-Value remains primary."
+            if sel_mode == "rule_based"
+            else "Simulated intervention effects based on V2 T-learner & Override-3 policy rules (not randomized live validation)."
+        ),
     }
 
 

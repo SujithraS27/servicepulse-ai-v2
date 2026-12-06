@@ -7,6 +7,7 @@ import { WhyActionPanel } from "../components/WhyActionPanel";
 import { fmtInt, fmtUsd } from "../utils/format";
 
 interface RecommendationsData {
+  selection_mode?: "uplift" | "rule_based";
   action_summary: { action: string; display_action: string; count: number; total_sim_net_value: number }[];
   total: number;
   page: number;
@@ -20,6 +21,7 @@ interface RecommendationsData {
     churn_probability: number;
     risk_category?: string;
     segment: string;
+    selection_mode?: "uplift" | "rule_based";
     recommended_action: string;
     display_action: string;
     eligible: boolean;
@@ -39,6 +41,7 @@ interface RecommendationsData {
 
 export const RecommendationsPage: React.FC = () => {
   const [data, setData] = useState<RecommendationsData | null>(null);
+  const [selectionMode, setSelectionMode] = useState<"uplift" | "rule_based">("uplift");
   const [actionFilter, setActionFilter] = useState("all");
   const [riskFilter, setRiskFilter] = useState("all");
   const [segmentFilter, setSegmentFilter] = useState("all");
@@ -48,7 +51,7 @@ export const RecommendationsPage: React.FC = () => {
 
   const load = () => {
     setError(null);
-    const qs = new URLSearchParams({ page: String(page), page_size: "12" });
+    const qs = new URLSearchParams({ page: String(page), page_size: "12", mode: selectionMode });
     if (actionFilter !== "all") qs.set("action", actionFilter);
     if (riskFilter !== "all") qs.set("risk_category", riskFilter);
     if (segmentFilter !== "all") qs.set("segment", segmentFilter);
@@ -67,7 +70,7 @@ export const RecommendationsPage: React.FC = () => {
 
   useEffect(() => {
     load();
-  }, [actionFilter, riskFilter, segmentFilter, page]);
+  }, [selectionMode, actionFilter, riskFilter, segmentFilter, page]);
 
   if (error) return <ErrorState message={error} onRetry={load} />;
   if (!data) return <LoadingState message="Loading win-back policy queue..." />;
@@ -83,7 +86,7 @@ export const RecommendationsPage: React.FC = () => {
           : null;
 
   const downloadWorklist = () => {
-    const qsObj = new URLSearchParams();
+    const qsObj = new URLSearchParams({ mode: selectionMode });
     if (actionFilter !== "all") qsObj.set("action", actionFilter);
     if (riskFilter !== "all") qsObj.set("risk_category", riskFilter);
     if (segmentFilter !== "all") qsObj.set("segment", segmentFilter);
@@ -107,6 +110,32 @@ export const RecommendationsPage: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-navy-600 bg-navy-900 p-0.5 text-xs" role="group" aria-label="Recommendation policy selector">
+            <button
+              type="button"
+              onClick={() => {
+                setPage(1);
+                setSelectionMode("uplift");
+              }}
+              className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                selectionMode === "uplift" ? "bg-cyan-500/20 text-cyan-200" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Uplift Net-Value (Primary)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPage(1);
+                setSelectionMode("rule_based");
+              }}
+              className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                selectionMode === "rule_based" ? "bg-amber-500/20 text-amber-200" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Rule-Based (Deck Signal)
+            </button>
+          </div>
           <select
             aria-label="Filter worklist by risk tier"
             value={riskFilter}

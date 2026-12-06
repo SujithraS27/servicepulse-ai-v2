@@ -238,3 +238,38 @@ def test_simulator_supports_percentage_discount():
     assert flat["selected_result"]["discount_cost"] == 25.0
     assert pct["selected_result"]["discount_cost"] == 25.0
     assert flat["selected_result"]["expected_net_incremental_value"] == pct["selected_result"]["expected_net_incremental_value"]
+
+
+def test_rule_based_selector_preserves_hard_guardrails_and_csv(tmp_path):
+    import csv
+    import io
+    from v2.backend.services.analytics_service import get_recommendations_queue
+    from v2.backend.services.phase_a_service import get_rule_based_recommendations_df
+    from v2.backend.services.worklist_service import get_recommendations_worklist_csv
+
+    rb_df = get_rule_based_recommendations_df()
+    # Hard guardrail 1 & 2: Sleeping Dogs and opted-out must always receive 'none'
+    assert set(rb_df[rb_df["segment"] == "Sleeping Dogs"]["rule_action"].unique()) == {"none"}
+    assert set(rb_df[rb_df["opted_out"] == 1]["rule_action"].unique()) == {"none"}
+
+    # Hard guardrail 3: No paid/targeted non-reminder offer with NV <= 0
+    non_rem_offers = rb_df[rb_df["rule_action"].isin(["proof_flex_slot", "discount", "advisor_call"])]
+    assert (non_rem_offers["rule_net_value"] > 0.0).all()
+
+    # Hard guardrail 4: No advisor_call without call_consent, and <=20 per dealership/day
+    calls = rb_df[rb_df["rule_action"] == "advisor_call"]
+    assert (calls["call_consent"] == 1).all()
+    if len(calls) > 0:
+        assert calls.groupby(["dealership_id", "observation_date"]).size().max() <= 20
+
+    # Queue & CSV respect mode='rule_based' and preserve default 'uplift'
+    q_up = get_recommendations_queue(page=1, page_size=5, mode="uplift")
+    q_rb = get_recommendations_queue(page=1, page_size=5, mode="rule_based")
+    assert q_up["selection_mode"] == "uplift"
+    assert q_rb["selection_mode"] == "rule_based"
+    assert len(q_rb["items"]) == 5 and all(it["selection_mode"] == "rule_based" for it in q_rb["items"])
+
+    csv_rb = get_recommendations_worklist_csv(mode="rule_based")
+    rows_rb = list(csv.DictReader(io.StringIO(csv_rb)))
+    assert len(rows_rb) > 0
+    assert all(r["selection_mode"] == "rule_based" and r["segment"] != "Sleeping Dogs" and r["action"] != "none" for r in rows_rb)

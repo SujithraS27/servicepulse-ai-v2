@@ -100,11 +100,21 @@ def iter_eligible_worklist_rows(
     segment: Optional[str] = None,
     max_contacts_30d: Optional[int] = None,
     min_gap_days: Optional[int] = None,
+    mode: str = "uplift",
     outcomes_db_path=None,
 ) -> List[Dict[str, object]]:
     """Collect eligible, consent-compliant outreach rows honoring 20/day advisor capacity & frequency caps."""
-    store = get_customer_store()
-    df = store.df.sort_values("estimated_incremental_net_value", ascending=False, kind="mergesort")
+    from v2.backend.services.phase_a_service import get_rule_based_recommendations_df
+
+    sel_mode = "rule_based" if str(mode or "uplift").strip().lower() == "rule_based" else "uplift"
+    act_col = "rule_action" if sel_mode == "rule_based" else "recommended_action"
+    nv_col = "rule_net_value" if sel_mode == "rule_based" else "estimated_incremental_net_value"
+
+    if sel_mode == "rule_based":
+        df = get_rule_based_recommendations_df().sort_values(nv_col, ascending=False, kind="mergesort")
+    else:
+        store = get_customer_store()
+        df = store.df.sort_values(nv_col, ascending=False, kind="mergesort")
 
     cap_cfg = get_frequency_cap_settings(outcomes_db_path)
     eff_max = cap_cfg["max_contacts_30d"] if max_contacts_30d is None else int(max_contacts_30d)
@@ -120,7 +130,7 @@ def iter_eligible_worklist_rows(
 
     rows: List[Dict[str, object]] = []
     for _, r in df.iterrows():
-        act = str(r["recommended_action"])
+        act = str(r[act_col])
         if act == "none" or act not in ACTIONS:
             continue
         seg = str(r["segment"])
@@ -145,7 +155,7 @@ def iter_eligible_worklist_rows(
             continue
 
         eff_act, active_ch, cap_reason = get_effective_action_with_frequency_cap(
-            r, events_map, max_contacts_30d=eff_max, min_gap_days=eff_gap
+            r, events_map, max_contacts_30d=eff_max, min_gap_days=eff_gap, action_override=act
         )
         if cap_reason is not None or eff_act == "none":
             continue
@@ -166,7 +176,7 @@ def iter_eligible_worklist_rows(
 
         cid = int(r["customer_id"])
         vid = int(r["vehicle_id"])
-        sim_nv = round(float(r["estimated_incremental_net_value"]), 2)
+        sim_nv = round(float(r[nv_col]), 2)
         eligibility_status = (
             "Eligible (Consent verified; <=20/day advisor cap; frequency cap OK)"
             if act == "advisor_call"
@@ -189,6 +199,7 @@ def iter_eligible_worklist_rows(
             "eligibility_status": eligibility_status,
             "never_offered_manager_review": never_map.get(cid, ""),
             "best_contact_window": str(r.get("best_contact_window", "")),
+            "selection_mode": sel_mode,
         })
     return rows
 
@@ -199,6 +210,7 @@ def get_recommendations_worklist_csv(
     segment: Optional[str] = None,
     max_contacts_30d: Optional[int] = None,
     min_gap_days: Optional[int] = None,
+    mode: str = "uplift",
     outcomes_db_path=None,
 ) -> str:
     """Build RFC-4180 CSV worklist for eligible, consent-compliant contact actions only.
@@ -212,6 +224,7 @@ def get_recommendations_worklist_csv(
         segment=segment,
         max_contacts_30d=max_contacts_30d,
         min_gap_days=min_gap_days,
+        mode=mode,
         outcomes_db_path=outcomes_db_path,
     )
     buf = io.StringIO()
@@ -227,6 +240,7 @@ def get_recommendations_worklist_csv(
         "eligibility_status",
         "never_offered_manager_review",
         "best_contact_window",
+        "selection_mode",
     ])
     for row in rows:
         writer.writerow([
@@ -240,5 +254,6 @@ def get_recommendations_worklist_csv(
             row["eligibility_status"],
             row["never_offered_manager_review"],
             row["best_contact_window"],
+            row["selection_mode"],
         ])
     return buf.getvalue()

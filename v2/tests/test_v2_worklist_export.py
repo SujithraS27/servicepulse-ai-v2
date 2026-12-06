@@ -23,10 +23,12 @@ def test_worklist_csv_columns_and_guardrails():
         "eligibility_status",
         "never_offered_manager_review",
         "best_contact_window",
+        "selection_mode",
     ]
     rows = list(reader)
     # 22,165 non-'none' recommendations minus 43 rows lacking active channel consent = 22,122
     assert len(rows) == 22122
+    assert all(r["selection_mode"] == "uplift" for r in rows)
     advisor_count = 0
     saw_manager_tag = False
     for r in rows:

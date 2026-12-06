@@ -9,15 +9,15 @@ from __future__ import annotations
 from collections import defaultdict
 import sqlite3
 from functools import lru_cache
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 
-from v2.backend.config import DB_PATH
+from v2.backend.config import ADVISOR_DAILY_CAPACITY, DB_PATH
 from v2.backend.services.customer_service import CATEGORY_DUE_INTERVALS, CATEGORY_LABELS, get_customer_store
-from v2.backend.services.model_service import ACTION_DISPLAY_NAMES
-from v2.config import SERVICE_CATEGORIES
+from v2.backend.services.model_service import ACTION_DISPLAY_NAMES, evaluate_customer_actions
+from v2.config import ACTIONS, SERVICE_CATEGORIES
 
 SYNTHETIC_LABEL = "Synthetic data"
 DEMO_ONLY_LABEL = "Demo only"
@@ -692,3 +692,125 @@ def get_phase_a_playbook(
         "page_size": page_size,
         "items": page_rows,
     }
+
+
+@lru_cache(maxsize=1)
+def get_playbook_signal_map() -> Dict[int, Dict[str, Any]]:
+    """Map customer_id -> primary explanatory playbook signal record."""
+    return {int(r["customer_id"]): r for r in _build_playbook_index()}
+
+
+def evaluate_rule_based_action(
+    row: Any,
+    signal_info: Optional[Dict[str, Any]],
+    *,
+    advisor_slots_remaining: Optional[int] = None,
+) -> Tuple[str, float, str]:
+    """Select an illustrative deterministic signal-to-action recommendation obeying all hard guardrails.
+
+    Hard guardrails preserved:
+    1. Opted-out -> none
+    2. Sleeping Dogs -> none
+    3. Channel consent enforcement (call_consent for advisor_call; sms_consent/email_consent for digital offers)
+    4. Advisor 20/day capacity cap overflow -> plain reminder (if digital consent) or none
+    5. NV <= 0 on targeted paid/high-touch offers -> downgrade to plain reminder (if digital consent) or none
+    """
+    opt_o = bool((row.get("opted_out") or 0) == 1)
+    if opt_o:
+        return "none", 0.0, "Rule-based guardrail: customer opted out"
+    seg = str(row.get("segment", ""))
+    if seg == "Sleeping Dogs":
+        return "none", 0.0, "Rule-based guardrail: suppressed predicted Sleeping Dog"
+
+    sms_c = bool((row.get("sms_consent") or 0) == 1)
+    email_c = bool((row.get("email_consent") or 0) == 1)
+    call_c = bool((row.get("call_consent") or 0) == 1)
+    has_digital = sms_c or email_c
+
+    def _nv_for(act_name: str) -> float:
+        if act_name == "none":
+            return 0.0
+        key = f"nv_{act_name}"
+        val = row.get(key)
+        if val is not None and not pd.isna(val):
+            return float(val)
+        p_b_map = {a: float(row[f"p_book_{a}"]) for a in ACTIONS}
+        _, comps = evaluate_customer_actions(p_b_map, sms_c, email_c, call_c, opt_o, is_sleeping_dog=False)
+        return float(next(c["expected_net_incremental_value"] for c in comps if c["action"] == act_name))
+
+    pb_act = str(signal_info["playbook_action"]) if signal_info else "reminder"
+    sig_label = str(signal_info["supporting_signal"]) if signal_info else "No priority signal (default Reminder)"
+
+    def _fallback_reminder(reason_prefix: str) -> Tuple[str, float, str]:
+        if has_digital:
+            return "reminder", _nv_for("reminder"), f"{reason_prefix} -> Plain Reminder"
+        return "none", 0.0, f"{reason_prefix} -> Blocked: no SMS/Email consent"
+
+    # Enforce consent and capacity before evaluating NV guardrail
+    if pb_act == "advisor_call":
+        if not call_c:
+            return _fallback_reminder(f"Rule [{sig_label}]: Call blocked (no call consent)")
+        if advisor_slots_remaining is not None and advisor_slots_remaining <= 0:
+            return _fallback_reminder(f"Rule [{sig_label}]: Call blocked (20/day advisor cap)")
+    elif pb_act in ("proof_flex_slot", "discount", "reminder") and not has_digital:
+        return "none", 0.0, f"Rule [{sig_label}]: Blocked (no SMS/Email consent)"
+
+    sel_nv = _nv_for(pb_act)
+
+    # Hard rule: NV <= 0 on targeted/paid offers downgrades to Plain Reminder
+    if pb_act != "reminder" and sel_nv <= 0.0:
+        return _fallback_reminder(
+            f"Rule [{sig_label}]: {ACTION_DISPLAY_NAMES[pb_act]} NV <= $0 ({_fmt_usd(sel_nv)})"
+        )
+
+    return pb_act, sel_nv, f"Rule-based [{sig_label}] -> {ACTION_DISPLAY_NAMES[pb_act]}"
+
+
+@lru_cache(maxsize=1)
+def get_rule_based_recommendations_df() -> pd.DataFrame:
+    """Compute cached customer-level rule-based decisions enforcing global 20/day advisor capacity."""
+    store = get_customer_store()
+    df = store.df.copy()
+    sig_map = get_playbook_signal_map()
+    cols_needed = [
+        "customer_id",
+        "dealership_id",
+        "observation_date",
+        "opted_out",
+        "segment",
+        "sms_consent",
+        "email_consent",
+        "call_consent",
+        *[f"nv_{a}" for a in ACTIONS if a != "none" and f"nv_{a}" in df.columns],
+    ]
+    records = df[cols_needed].to_dict("records")
+
+    pre_nvs: List[float] = []
+    for rec in records:
+        sig = sig_map.get(int(rec["customer_id"]))
+        _, nv, _ = evaluate_rule_based_action(rec, sig)
+        pre_nvs.append(nv)
+
+    advisor_used: Dict[Tuple[int, str], int] = defaultdict(int)
+    n_rows = len(records)
+    final_actions = [""] * n_rows
+    final_nvs = [0.0] * n_rows
+    final_reasons = [""] * n_rows
+
+    for pos in np.argsort(-np.asarray(pre_nvs, dtype=float), kind="mergesort"):
+        p_idx = int(pos)
+        rec = records[p_idx]
+        sig = sig_map.get(int(rec["customer_id"]))
+        cap_key = (int(rec["dealership_id"]), str(rec["observation_date"]))
+        rem_slots = max(0, ADVISOR_DAILY_CAPACITY - advisor_used[cap_key])
+        act, nv, reason = evaluate_rule_based_action(rec, sig, advisor_slots_remaining=rem_slots)
+        if act == "advisor_call":
+            advisor_used[cap_key] += 1
+        final_actions[p_idx] = act
+        final_nvs[p_idx] = nv
+        final_reasons[p_idx] = reason
+
+    df["rule_action"] = final_actions
+    df["rule_net_value"] = np.round(final_nvs, 2)
+    df["rule_reason"] = final_reasons
+    return df

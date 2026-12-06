@@ -202,9 +202,10 @@ def get_effective_action_with_frequency_cap(
     max_contacts_30d: int = DEFAULT_MAX_CONTACTS_30D,
     min_gap_days: int = DEFAULT_MIN_GAP_DAYS,
     ref_date: Optional[pd.Timestamp] = None,
+    action_override: Optional[str] = None,
 ) -> Tuple[str, Optional[str], Optional[str]]:
     """Return (effective_action, active_or_blocked_channel, frequency_cap_reason) respecting per-channel caps."""
-    act = str(row["recommended_action"])
+    act = str(action_override) if action_override is not None else str(row["recommended_action"])
     if act == "none" or ((not events_map) and max_contacts_30d > 0):
         return act, _action_to_channel(act, row), None
 

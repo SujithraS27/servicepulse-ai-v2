@@ -62,6 +62,7 @@ def winback_recommendations(
     page_size: int = Query(default=15, ge=1, le=100),
     max_contacts_30d: Optional[int] = None,
     min_gap_days: Optional[int] = None,
+    mode: str = "uplift",
 ) -> Dict[str, Any]:
     return get_recommendations_queue(
         action=action,
@@ -71,6 +72,7 @@ def winback_recommendations(
         page_size=page_size,
         max_contacts_30d=max_contacts_30d,
         min_gap_days=min_gap_days,
+        mode=mode,
     )
 
 
@@ -81,6 +83,7 @@ def winback_worklist_csv(
     segment: Optional[str] = None,
     max_contacts_30d: Optional[int] = None,
     min_gap_days: Optional[int] = None,
+    mode: str = "uplift",
 ) -> PlainTextResponse:
     """Additive CSV worklist export preserving all consent, eligibility, Sleeping Dog, and capacity gates."""
     csv_text = get_recommendations_worklist_csv(
@@ -89,6 +92,7 @@ def winback_worklist_csv(
         segment=segment,
         max_contacts_30d=max_contacts_30d,
         min_gap_days=min_gap_days,
+        mode=mode,
     )
     return PlainTextResponse(
         content=csv_text,
