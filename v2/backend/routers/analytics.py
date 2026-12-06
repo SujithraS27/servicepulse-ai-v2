@@ -60,8 +60,8 @@ def winback_recommendations(
     segment: Optional[str] = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=15, ge=1, le=100),
-    max_contacts_30d: Optional[int] = Query(default=None, ge=0, le=50),
-    min_gap_days: Optional[int] = Query(default=None, ge=0, le=90),
+    max_contacts_30d: Optional[int] = None,
+    min_gap_days: Optional[int] = None,
 ) -> Dict[str, Any]:
     return get_recommendations_queue(
         action=action,
@@ -79,8 +79,8 @@ def winback_worklist_csv(
     action: Optional[str] = Query(default=None),
     risk_category: Optional[str] = None,
     segment: Optional[str] = None,
-    max_contacts_30d: Optional[int] = Query(default=None, ge=0, le=50),
-    min_gap_days: Optional[int] = Query(default=None, ge=0, le=90),
+    max_contacts_30d: Optional[int] = None,
+    min_gap_days: Optional[int] = None,
 ) -> PlainTextResponse:
     """Additive CSV worklist export preserving all consent, eligibility, Sleeping Dog, and capacity gates."""
     csv_text = get_recommendations_worklist_csv(
@@ -270,8 +270,8 @@ def worklist_tasks_endpoint(
     assigned_role: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
-    max_contacts_30d: Optional[int] = Query(default=None, ge=0, le=50),
-    min_gap_days: Optional[int] = Query(default=None, ge=0, le=90),
+    max_contacts_30d: Optional[int] = None,
+    min_gap_days: Optional[int] = None,
 ) -> Dict[str, Any]:
     """CRM-style task objects respecting canonical consent, Sleeping Dog, and capacity guardrails."""
     return list_worklist_tasks(

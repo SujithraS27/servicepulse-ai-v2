@@ -211,3 +211,18 @@ def test_frequency_cap_enforces_30d_max_and_min_gap_per_channel(tmp_path):
     csv_cids = {int(r["customer_id"]) for r in csv.DictReader(io.StringIO(csv_txt))}
     assert cid_max not in csv_cids
     assert cid_gap not in csv_cids
+
+
+def test_per_vehicle_six_categories_wallet_panel_matches_logic():
+    db = SessionLocal()
+    try:
+        prof = get_customer_profile(customer_id=2312, db=db)
+        cats = [w.category for w in prof.wallet_gaps]
+        assert cats == ["oil_filters", "brakes", "tyres", "battery", "ac_service", "belts_hoses"]
+        allowed = {"Completed with dealership", "Declined", "Potentially serviced elsewhere", "Never offered", "Unknown"}
+        for w in prof.wallet_gaps:
+            assert w.state in allowed
+            if w.state == "Potentially serviced elsewhere":
+                assert w.confidence_label == "Low"
+    finally:
+        db.close()
