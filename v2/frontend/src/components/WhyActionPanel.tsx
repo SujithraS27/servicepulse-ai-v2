@@ -149,7 +149,7 @@ export const WhyActionPanel: React.FC<Props> = ({ detail }) => {
             <div className="mt-2 rounded-lg border border-cyan-500/30 bg-navy-900/80 p-2.5 text-[11px] space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-cyan-300">
-                  Wallet Gap Note: Potentially serviced elsewhere → Advisor pre-brief with proof (no accusation)
+                  Wallet Gap Note: Possibly serviced elsewhere (inferred, Low confidence) → Advisor pre-brief with proof (no accusation)
                 </span>
                 <Badge variant="muted">Low-confidence inference</Badge>
               </div>

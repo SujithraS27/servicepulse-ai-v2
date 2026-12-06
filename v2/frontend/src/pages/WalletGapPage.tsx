@@ -57,7 +57,7 @@ export const WalletGapPage: React.FC = () => {
               <Legend />
               <Bar dataKey="completed_with_dealership" name="Completed w/ Dealership" stackId="a" fill="#14b8a6" />
               <Bar dataKey="declined" name="Declined" stackId="a" fill="#fb7185" />
-              <Bar dataKey="potentially_serviced_elsewhere" name="Potentially Serviced Elsewhere" stackId="a" fill="#f59e0b" />
+              <Bar dataKey="potentially_serviced_elsewhere" name="Possibly serviced elsewhere (inferred, Low confidence)" stackId="a" fill="#f59e0b" />
               <Bar dataKey="never_offered" name="Never Offered" stackId="a" fill="#475569" />
               <Bar dataKey="unknown" name="Unknown" stackId="a" fill="#334155" />
             </BarChart>
@@ -87,7 +87,7 @@ export const WalletGapPage: React.FC = () => {
                 <p className="font-mono text-rose-300">{fmtInt(cat.declined)}</p>
               </div>
               <div className="rounded bg-navy-950/70 p-2">
-                <span className="text-slate-400">Potentially Elsewhere</span>
+                <span className="text-slate-400">Possibly serviced elsewhere (inferred)</span>
                 <p className="font-mono text-amber-300">{fmtInt(cat.potentially_serviced_elsewhere)}</p>
               </div>
               <div className="rounded bg-navy-950/70 p-2">

@@ -540,7 +540,7 @@ export const PhaseAPage: React.FC = () => {
                   { sig: "Price surprise / long delay", key: "advisor_call", note: "Manager call / advisor escalation (<=20/day dealership cap & Call consent)" },
                   { sig: "Repeat canceller", key: "proof_flex_slot", note: "One-tap rescheduling / flexible slot offer" },
                   { sig: "Declined job", key: "discount", note: "Re-offer with demo placeholder inspection photo preview; $25 Discount fallback" },
-                  { sig: "Potentially serviced elsewhere (Low confidence)", key: "proof_flex_slot", note: "Advisor pre-brief with proof (no accusation) — inference only, never accusation" },
+                  { sig: "Possibly serviced elsewhere (inferred, Low confidence)", key: "proof_flex_slot", note: "Advisor pre-brief with proof (no accusation) — inference only, never accusation" },
                   { sig: "Sleeping dog / opted out", key: "none", note: "Suppress all outreach (hard safety guardrail; cannot be overridden)" },
                 ].map((row) => (
                   <tr key={row.sig}>
