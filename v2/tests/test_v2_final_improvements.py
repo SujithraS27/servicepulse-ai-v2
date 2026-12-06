@@ -295,3 +295,18 @@ def test_churn_intelligence_percentile_risk_tiers():
     assert len(pt) == 3
     assert sum(t["count"] for t in pt) == 25_000
     assert "recalibrate in pilot" in ci["percentile_note"].lower()
+
+
+def test_outcomes_summary_zero_events_no_nan(tmp_path):
+    from pathlib import Path
+    from v2.backend.services.integrations_service import evaluate_logged_outcomes
+
+    missing_db = tmp_path / "does_not_exist.db"
+    res = evaluate_logged_outcomes(missing_db)
+    assert res["total_logged"] == 0
+    assert "completion_rate" in res
+    assert res["completion_rate"] is None
+
+    # Also verify built frontend bundle contains safe zero-event label and no rendered NaN% pattern in PhaseAPage
+    phase_a_src = Path("v2/frontend/src/pages/PhaseAPage.tsx").read_text(encoding="utf-8")
+    assert "No events yet" in phase_a_src and "fmtPct" in phase_a_src

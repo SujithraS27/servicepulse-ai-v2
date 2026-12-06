@@ -175,6 +175,7 @@ def evaluate_logged_outcomes(db_path: Optional[Path] = None) -> Dict[str, Any]:
     if not target.exists():
         return {
             "total_logged": 0,
+            "completion_rate": None,
             "by_outcome": {},
             "by_action": {},
             "holdout_comparison": None,
@@ -190,6 +191,7 @@ def evaluate_logged_outcomes(db_path: Optional[Path] = None) -> Dict[str, Any]:
     if len(df) == 0:
         return {
             "total_logged": 0,
+            "completion_rate": None,
             "by_outcome": {},
             "by_action": {},
             "holdout_comparison": None,

@@ -3,7 +3,7 @@ import { BarChart, Bar, LineChart, Line, Legend, XAxis, YAxis, CartesianGrid, To
 import { Check, ChevronLeft, ChevronRight, Clock, Copy, Gauge, GitBranch, Plug } from "lucide-react";
 import { api } from "../api/client";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
-import { fmtInt } from "../utils/format";
+import { fmtInt, fmtPct } from "../utils/format";
 
 interface KpisResponse {
   label: string;
@@ -120,7 +120,7 @@ interface PlaybookResponse {
 
 interface OutcomesSummaryResponse {
   total_logged: number;
-  completion_rate: number;
+  completion_rate: number | null;
   by_outcome: Record<string, number>;
   by_action: Record<string, number>;
 }
@@ -749,7 +749,11 @@ export const PhaseAPage: React.FC = () => {
               </span>
               <span>
                 Completed/redeemed rate:{" "}
-                <strong className="font-mono text-teal-300">{(outcomeSummary.completion_rate * 100).toFixed(1)}%</strong>
+                <strong className="font-mono text-teal-300">
+                  {outcomeSummary.total_logged > 0 && outcomeSummary.completion_rate !== null
+                    ? fmtPct(outcomeSummary.completion_rate, 1)
+                    : "No events yet"}
+                </strong>
               </span>
               {Object.entries(outcomeSummary.by_outcome ?? {}).map(([k, v]) => (
                 <Badge key={k} variant={k === "opted_out" ? "high" : "muted"}>
