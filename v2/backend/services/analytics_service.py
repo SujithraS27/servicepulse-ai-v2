@@ -37,6 +37,22 @@ def get_executive_overview() -> Dict[str, Any]:
 
     pos_nv = df["estimated_incremental_net_value"].clip(lower=0.0).to_numpy(dtype=float)
     potential_rec_rev = float(np.sum(pos_nv))
+    validated_disc_rem_nv = float(
+        df.loc[df["recommended_action"].isin(["discount", "reminder"]), "estimated_incremental_net_value"]
+        .clip(lower=0.0)
+        .sum()
+    )
+    provisional_proof_nv = float(
+        df.loc[df["recommended_action"] == "proof_flex_slot", "estimated_incremental_net_value"]
+        .clip(lower=0.0)
+        .sum()
+    )
+    advisor_call_nv = float(
+        df.loc[df["recommended_action"] == "advisor_call", "estimated_incremental_net_value"]
+        .clip(lower=0.0)
+        .sum()
+    )
+    provisional_share_pct = round((provisional_proof_nv / potential_rec_rev) * 100.0, 1) if potential_rec_rev > 0 else 0.0
 
     # Simulated won-back customers across positive-uplift recommendations
     p_rem = df["p_book_reminder"].to_numpy(dtype=float)
@@ -208,6 +224,11 @@ def get_executive_overview() -> Dict[str, Any]:
             "high_risk_customers": high_risk,
             "predicted_revenue_at_risk": round(rev_at_risk, 2),
             "potential_recoverable_revenue": round(potential_rec_rev, 2),
+            "validated_arms_only_nv": round(validated_disc_rem_nv, 2),
+            "provisional_arm_nv": round(provisional_proof_nv, 2),
+            "advisor_call_nv": round(advisor_call_nv, 2),
+            "including_provisional_nv": round(potential_rec_rev, 2),
+            "provisional_share_pct": provisional_share_pct,
             "simulated_won_back_customers": round(won_back, 1),
             "service_completion_rate": round(comp_rate, 4),
             "simulated_skip_rate": round(sim_skip_rate, 4),
@@ -462,6 +483,12 @@ def get_recommendations_queue(
         eff_max, eff_gap, sel_mode, get_cap_cache_epoch(), str(outcomes_db_path or "")
     )
     action_summary = overlay["action_summary"]
+    sum_by_act = {a["action"]: float(a["total_sim_net_value"]) for a in action_summary}
+    val_only = round(sum_by_act.get("discount", 0.0) + sum_by_act.get("reminder", 0.0), 2)
+    prov_nv = round(sum_by_act.get("proof_flex_slot", 0.0), 2)
+    adv_nv = round(sum_by_act.get("advisor_call", 0.0), 2)
+    inc_prov = round(val_only + prov_nv + adv_nv, 2)
+    prov_share = round((prov_nv / inc_prov) * 100.0, 1) if inc_prov > 0 else 0.0
 
     work_df = df.copy()
     work_df["_eff_action"] = overlay["effective_actions"]
@@ -536,6 +563,13 @@ def get_recommendations_queue(
     return {
         "selection_mode": sel_mode,
         "action_summary": action_summary,
+        "value_breakdown": {
+            "validated_arms_only_nv": val_only,
+            "provisional_arm_nv": prov_nv,
+            "advisor_call_nv": adv_nv,
+            "including_provisional_nv": inc_prov,
+            "provisional_share_pct": prov_share,
+        },
         "blocked_by_frequency_cap": overlay["blocked_by_frequency_cap"],
         "prior_contact_history_label": DEMO_SEED_LABEL,
         "frequency_cap_settings": {"max_contacts_30d": eff_max, "min_gap_days": eff_gap},

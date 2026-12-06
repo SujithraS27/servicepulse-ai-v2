@@ -25,6 +25,11 @@ interface OverviewData {
     high_risk_customers: number;
     predicted_revenue_at_risk: number;
     potential_recoverable_revenue: number;
+    validated_arms_only_nv?: number;
+    provisional_arm_nv?: number;
+    advisor_call_nv?: number;
+    including_provisional_nv?: number;
+    provisional_share_pct?: number;
     simulated_won_back_customers: number;
     service_completion_rate: number;
     simulated_skip_rate?: number;
@@ -152,6 +157,42 @@ export const OverviewPage: React.FC<{ role?: "manager" | "advisor" }> = ({ role 
       <p className="text-xs text-amber-300/90 -mt-3">
         Synthetic data has ~70% skip base rate, so the &gt;65% band is large (66.6%). Deck funnel (20%) is an illustrative example; real bands must be recalibrated in the pilot. *Headline won-back ({fmtInt(kpis.simulated_won_back_customers)} full-population expected) differs from 5-Policy Replay (888 on 24,737 test windows) and Closed Loop (743.4 ± 144.0 5-seed mean across 90% policy arms).
       </p>
+
+      {/* Validated vs. Provisional Arm Value Breakdown */}
+      <Card className="p-4 space-y-2.5 border-amber-500/35">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="rounded-lg bg-navy-950/70 border border-emerald-500/30 p-3">
+            <div className="text-[11px] uppercase text-emerald-300">Validated arms only (Discount + Reminder)</div>
+            <div className="text-lg font-mono font-semibold text-slate-100 mt-0.5">
+              {role === "manager" ? fmtUsd(kpis.validated_arms_only_nv ?? 0, 0) : "Manager Only"}
+            </div>
+            <div className="text-[11px] text-slate-400">
+              {role === "manager" ? `Plus Advisor Call: ${fmtUsd(kpis.advisor_call_nv ?? 0, 0)}` : "Switch to Manager for portfolio sums"}
+            </div>
+          </div>
+          <div className="rounded-lg bg-navy-950/70 border border-cyan-500/30 p-3">
+            <div className="text-[11px] uppercase text-cyan-300">Including provisional arm</div>
+            <div className="text-lg font-mono font-semibold text-cyan-200 mt-0.5">
+              {role === "manager" ? fmtUsd(kpis.including_provisional_nv ?? kpis.potential_recoverable_revenue, 0) : "Manager Only"}
+            </div>
+            <div className="text-[11px] text-slate-400">
+              {role === "manager"
+                ? `Provisional arm alone: ${fmtUsd(kpis.provisional_arm_nv ?? 0, 0)}`
+                : "Total existing recoverable NV"}
+            </div>
+          </div>
+          <div className="rounded-lg bg-navy-950/70 border border-amber-500/30 p-3">
+            <div className="text-[11px] uppercase text-amber-300">Provisional share %</div>
+            <div className="text-lg font-mono font-semibold text-amber-200 mt-0.5">
+              {role === "manager" ? `${(kpis.provisional_share_pct ?? 0).toFixed(1)}%` : "Manager Only"}
+            </div>
+            <div className="text-[11px] text-slate-400">From Proof + Flexible Slot (Qini -3.00 ± 9.39)</div>
+          </div>
+        </div>
+        <p className="text-xs text-amber-200">
+          Proof + Flexible Slot is shown as a pilot arm to be tested; its value is not yet distinguishable from zero.
+        </p>
+      </Card>
 
       {/* Charts Grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

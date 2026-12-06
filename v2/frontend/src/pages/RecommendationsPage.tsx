@@ -11,6 +11,13 @@ interface RecommendationsData {
   blocked_by_frequency_cap?: number;
   prior_contact_history_label?: string;
   frequency_cap_settings?: { max_contacts_30d: number; min_gap_days: number };
+  value_breakdown?: {
+    validated_arms_only_nv: number;
+    provisional_arm_nv: number;
+    advisor_call_nv: number;
+    including_provisional_nv: number;
+    provisional_share_pct: number;
+  };
   action_summary: { action: string; display_action: string; count: number; total_sim_net_value: number }[];
   total: number;
   page: number;
@@ -239,6 +246,42 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
           </button>
         </div>
       </Card>
+
+      {/* Validated vs. Provisional Arm Value Breakdown */}
+      {data.value_breakdown && (
+        <Card className="p-4 space-y-2 border-amber-500/35">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="rounded-lg bg-navy-950/70 border border-emerald-500/30 px-3 py-2">
+              <div className="text-[11px] uppercase text-emerald-300">Validated arms only (Discount + Reminder)</div>
+              <div className="text-base font-mono font-semibold text-slate-100 mt-0.5">
+                {role === "manager" ? fmtUsd(data.value_breakdown.validated_arms_only_nv, 0) : "Manager Only"}
+              </div>
+              <div className="text-[10px] text-slate-400">
+                {role === "manager" ? `Advisor Call: ${fmtUsd(data.value_breakdown.advisor_call_nv, 0)}` : "Switch to Manager role"}
+              </div>
+            </div>
+            <div className="rounded-lg bg-navy-950/70 border border-cyan-500/30 px-3 py-2">
+              <div className="text-[11px] uppercase text-cyan-300">Including provisional arm</div>
+              <div className="text-base font-mono font-semibold text-cyan-200 mt-0.5">
+                {role === "manager" ? fmtUsd(data.value_breakdown.including_provisional_nv, 0) : "Manager Only"}
+              </div>
+              <div className="text-[10px] text-slate-400">
+                {role === "manager" ? `Provisional arm: ${fmtUsd(data.value_breakdown.provisional_arm_nv, 0)}` : "Post-cap active queue sum"}
+              </div>
+            </div>
+            <div className="rounded-lg bg-navy-950/70 border border-amber-500/30 px-3 py-2">
+              <div className="text-[11px] uppercase text-amber-300">Provisional share %</div>
+              <div className="text-base font-mono font-semibold text-amber-200 mt-0.5">
+                {role === "manager" ? `${data.value_breakdown.provisional_share_pct.toFixed(1)}%` : "Manager Only"}
+              </div>
+              <div className="text-[10px] text-slate-400">Proof + Flexible Slot share</div>
+            </div>
+          </div>
+          <p className="text-xs text-amber-200">
+            Proof + Flexible Slot is shown as a pilot arm to be tested; its value is not yet distinguishable from zero.
+          </p>
+        </Card>
+      )}
 
       {/* Action Summary Filter Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">

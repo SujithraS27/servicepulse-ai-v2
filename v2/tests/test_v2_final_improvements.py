@@ -349,3 +349,19 @@ def test_seeded_frequency_cap_1_14_vs_2_7_updates_counts_and_restores(tmp_path):
     # Overview Today's Worklist exposes at least one blocked customer with Frequency cap reached reason when filter is off
     ov = get_executive_overview()
     assert any(w.get("frequency_cap_blocked") and "Frequency cap reached" in w["reason"] for w in ov["todays_worklist"])
+
+
+def test_provisional_vs_validated_value_breakdown_sums_consistently():
+    ov = get_executive_overview()
+    k = ov["kpis"]
+    total = k["potential_recoverable_revenue"]
+    assert k["including_provisional_nv"] == total
+    reconciled = round(k["validated_arms_only_nv"] + k["provisional_arm_nv"] + k["advisor_call_nv"], 2)
+    assert abs(reconciled - total) <= 0.05
+    expected_share = round((k["provisional_arm_nv"] / total) * 100.0, 1)
+    assert k["provisional_share_pct"] == expected_share
+
+    q = get_recommendations_queue(page=1, page_size=5)
+    vb = q["value_breakdown"]
+    reconciled_q = round(vb["validated_arms_only_nv"] + vb["provisional_arm_nv"] + vb["advisor_call_nv"], 2)
+    assert abs(reconciled_q - vb["including_provisional_nv"]) <= 0.05
