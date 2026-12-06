@@ -15,9 +15,14 @@ export const WhyActionPanel: React.FC<Props> = ({ detail }) => {
   return (
     <div className="rounded-lg border border-navy-600/80 bg-navy-950/70 p-4 space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-700/70 pb-2">
-        <h3 className="font-semibold uppercase tracking-wider text-cyan-300">
-          Why This Action? — {detail.recommendation.display_action}
-        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-semibold uppercase tracking-wider text-cyan-300">
+            Why This Action? — {detail.recommendation.display_action}
+          </h3>
+          {detail.recommendation.recommended_action === "proof_flex_slot" && (
+            <Badge variant="medium">Provisional</Badge>
+          )}
+        </div>
         {detail.segment_borderline ? (
           <Badge variant="medium">{detail.segment_confidence ?? "Borderline — low assignment certainty"}</Badge>
         ) : (

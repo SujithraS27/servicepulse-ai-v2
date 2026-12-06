@@ -249,7 +249,10 @@ export const RecommendationsPage: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-3 py-2.5">
-                    <Badge variant={r.frequency_cap_blocked ? "high" : "teal"}>{r.display_action}</Badge>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant={r.frequency_cap_blocked ? "high" : "teal"}>{r.display_action}</Badge>
+                      {r.recommended_action === "proof_flex_slot" && <Badge variant="medium">Provisional</Badge>}
+                    </div>
                     {r.eligibility_reason && r.eligibility_reason.includes("Frequency cap reached") && (
                       <div className="mt-1 text-[10px] text-rose-300">{r.eligibility_reason}</div>
                     )}

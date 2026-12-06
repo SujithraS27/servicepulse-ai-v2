@@ -267,7 +267,7 @@ export const ExperimentsPage: React.FC = () => {
                 Uplift Challenger Comparison: 5-Arm T-Learner vs. X-Learner (5-Seed Test Mean ± SD)
               </h2>
               <p className="text-xs text-amber-300 mt-0.5">
-                Warning: Uplift estimates and segment assignments are simulation-based and are not validated causal effects.
+                Warning: Uplift estimates and segment assignments are simulation-based and are not validated causal effects. Uplift becomes decision-grade only after randomized pilot data.
               </p>
             </div>
             {data.xlearner_comparison.seed42_segment_agreement_pct !== undefined && (
