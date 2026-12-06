@@ -274,3 +274,16 @@ def test_rule_based_selector_preserves_hard_guardrails_and_csv(tmp_path):
     rows_rb = list(csv.DictReader(io.StringIO(csv_rb)))
     assert len(rows_rb) > 0
     assert all(r["selection_mode"] == "rule_based" and r["segment"] != "Sleeping Dogs" and r["action"] != "none" for r in rows_rb)
+
+
+def test_overview_todays_worklist_top10_eligible():
+    ov = get_executive_overview()
+    wl = ov["todays_worklist"]
+    assert len(wl) == 10
+    for item in wl:
+        assert item["recommended_action"] != "none"
+        assert item["risk_category"] in {"High", "Medium", "Low"}
+        assert item["wallet_gap_category"]
+        assert item["best_contact_window"]
+        assert item["reason"]
+        assert item["estimated_incremental_net_value"] >= 0.0

@@ -16,7 +16,7 @@ import {
 } from "recharts";
 import { Users, AlertTriangle, DollarSign, TrendingUp, CheckCircle, Sparkles } from "lucide-react";
 import { api } from "../api/client";
-import { Card, ErrorState, LoadingState, StatCard } from "../components/ui";
+import { Card, Badge, ErrorState, LoadingState, StatCard } from "../components/ui";
 import { fmtInt, fmtUsd } from "../utils/format";
 
 interface OverviewData {
@@ -37,6 +37,19 @@ interface OverviewData {
   scaled_1000_label?: string;
   recovery_by_action: { action: string; label: string; customers: number; total_sim_net_value: number }[];
   segment_distribution: { segment: string; count: number; share: number }[];
+  todays_worklist?: {
+    customer_id: number;
+    name: string;
+    dealership_name: string;
+    risk_category: string;
+    churn_probability: number;
+    wallet_gap_category: string;
+    recommended_action: string;
+    display_action: string;
+    best_contact_window: string;
+    estimated_incremental_net_value: number;
+    reason: string;
+  }[];
   simulated_disclaimer: string;
 }
 
@@ -380,6 +393,63 @@ export const OverviewPage: React.FC = () => {
           })()}
         </Card>
       </div>
+
+      {data.todays_worklist && data.todays_worklist.length > 0 && (
+        <Card className="p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">
+                Today&apos;s Worklist (Top 10 Eligible Customers)
+              </h2>
+              <p className="text-xs text-slate-400">
+                Ranked by simulated Net Value with consent, Sleeping Dog suppression, 20/day advisor capacity, and frequency caps enforced.
+              </p>
+            </div>
+            <Badge variant="cyan">Synthetic · Guardrails Active</Badge>
+          </div>
+          <div className="table-wrapper">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-navy-600 uppercase text-slate-400">
+                <tr>
+                  <th className="py-2 pr-3">Customer</th>
+                  <th className="py-2 px-3">Risk Band</th>
+                  <th className="py-2 px-3">Wallet-Gap Category</th>
+                  <th className="py-2 px-3">Recommended Action</th>
+                  <th className="py-2 px-3">Best Contact Window</th>
+                  <th className="py-2 px-3 text-right">Sim. Net Value</th>
+                  <th className="py-2 pl-3">One-Line Reason</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-navy-700/60">
+                {data.todays_worklist.map((w) => (
+                  <tr key={w.customer_id} className="hover:bg-navy-800/40">
+                    <td className="py-2 pr-3 font-medium text-slate-100">
+                      {w.name} <span className="text-slate-400 font-normal">(#{w.customer_id})</span>
+                    </td>
+                    <td className="py-2 px-3">
+                      <Badge variant={w.risk_category === "High" ? "high" : w.risk_category === "Medium" ? "medium" : "low"}>
+                        {w.risk_category} ({(w.churn_probability * 100).toFixed(0)}%)
+                      </Badge>
+                    </td>
+                    <td className="py-2 px-3 text-slate-300">{w.wallet_gap_category}</td>
+                    <td className="py-2 px-3">
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="teal">{w.display_action}</Badge>
+                        {w.recommended_action === "proof_flex_slot" && <Badge variant="medium">Provisional</Badge>}
+                      </div>
+                    </td>
+                    <td className="py-2 px-3 font-mono text-[11px] text-slate-300">{w.best_contact_window}</td>
+                    <td className="py-2 px-3 text-right font-mono font-semibold text-cyan-300">
+                      {fmtUsd(w.estimated_incremental_net_value)}
+                    </td>
+                    <td className="py-2 pl-3 text-slate-400">{w.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       <Card className="p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
         <span>

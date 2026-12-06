@@ -129,6 +129,73 @@ def get_executive_overview() -> Dict[str, Any]:
         for s in ["Persuadables", "Sure Things", "Lost Causes", "Sleeping Dogs"]
     ]
 
+    # Top-10 eligible Today's Worklist (strict guardrails: non-none, non-Sleeping-Dog, not opted-out, channel consent, 20/day cap, frequency cap)
+    from v2.backend.config import ADVISOR_DAILY_CAPACITY
+    from v2.backend.services.frequency_cap_service import (
+        get_effective_action_with_frequency_cap,
+        get_frequency_cap_settings,
+        load_recent_channel_contacts,
+    )
+    from v2.backend.services.phase_a_service import get_playbook_signal_map
+
+    cap_cfg = get_frequency_cap_settings()
+    events_map = load_recent_channel_contacts()
+    sig_map = get_playbook_signal_map()
+    elig_mask = (
+        (df["opted_out"].fillna(0) == 0)
+        & (df["segment"] != "Sleeping Dogs")
+        & (df["recommended_action"] != "none")
+        & ((df["sms_consent"] == 1) | (df["email_consent"] == 1) | (df["call_consent"] == 1))
+    )
+    elig_df = df[elig_mask].sort_values("estimated_incremental_net_value", ascending=False, kind="mergesort")
+    advisor_counts: Dict[tuple[int, str], int] = {}
+    todays_worklist: List[Dict[str, Any]] = []
+    for _, r in elig_df.iterrows():
+        act = str(r["recommended_action"])
+        sms_c = bool((r.get("sms_consent") or 0) == 1)
+        email_c = bool((r.get("email_consent") or 0) == 1)
+        call_c = bool((r.get("call_consent") or 0) == 1)
+        if act == "advisor_call" and not call_c:
+            continue
+        if act in ("proof_flex_slot", "discount") and not (sms_c or email_c):
+            continue
+        eff_act, _, cap_reason = get_effective_action_with_frequency_cap(
+            r, events_map, max_contacts_30d=cap_cfg["max_contacts_30d"], min_gap_days=cap_cfg["min_gap_days"]
+        )
+        if cap_reason is not None or eff_act == "none":
+            continue
+        if act == "advisor_call":
+            ck = (int(r["dealership_id"]), str(r["observation_date"]))
+            if advisor_counts.get(ck, 0) >= ADVISOR_DAILY_CAPACITY:
+                continue
+            advisor_counts[ck] = advisor_counts.get(ck, 0) + 1
+
+        cid = int(r["customer_id"])
+        gap_cat = next((CATEGORY_LABELS[c] for c in SERVICE_CATEGORIES if int(r.get(f"cat_gap_{c}") or 0) == 1), "Due interval review")
+        nv_val = round(float(r["estimated_incremental_net_value"]), 2)
+        sig = sig_map.get(cid)
+        seg = str(r["segment"])
+        reason = (
+            f"{sig['supporting_signal']} · {seg} (${nv_val:.2f} NV)"
+            if sig
+            else f"{seg} · Net Value ${nv_val:.2f} (uplift engine)"
+        )
+        todays_worklist.append({
+            "customer_id": cid,
+            "name": str(r["name"] or f"Customer #{cid}"),
+            "dealership_name": str(r["dealership_name"] or f"Dealership {int(r['dealership_id'])}"),
+            "risk_category": str(r["risk_category"]),
+            "churn_probability": round(float(r["churn_prob"]), 4),
+            "wallet_gap_category": gap_cat,
+            "recommended_action": eff_act,
+            "display_action": ACTION_DISPLAY_NAMES.get(eff_act, eff_act),
+            "best_contact_window": str(r.get("best_contact_window", "")),
+            "estimated_incremental_net_value": nv_val,
+            "reason": reason,
+        })
+        if len(todays_worklist) >= 10:
+            break
+
     return {
         "kpis": {
             "total_customers": n_cust,
@@ -147,6 +214,7 @@ def get_executive_overview() -> Dict[str, Any]:
         "scaled_1000_label": "Illustrative Population Breakdown (Scaled from 25,000 Customers)",
         "recovery_by_action": rec_perf,
         "segment_distribution": segments,
+        "todays_worklist": todays_worklist,
         "simulated_disclaimer": "All recovery, won-back, and uplift figures are simulated estimates on synthetic V2 data.",
     }
 
