@@ -63,6 +63,7 @@ export interface CustomerListResponse {
   total: number;
   page: number;
   page_size: number;
+  demo_declined_customer_id?: number | null;
   items: CustomerListItem[];
 }
 

@@ -27,6 +27,7 @@ export const CustomerIntelligencePage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [demoDeclinedId, setDemoDeclinedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<CustomerDetailResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
@@ -47,6 +48,9 @@ export const CustomerIntelligencePage: React.FC = () => {
       });
       setItems(res.items);
       setTotal(res.total);
+      if (res.demo_declined_customer_id) {
+        setDemoDeclinedId(res.demo_declined_customer_id);
+      }
       if (res.items.length > 0 && selectedId === null) {
         setSelectedId(res.items[0].customer_id);
       }
@@ -101,7 +105,19 @@ export const CustomerIntelligencePage: React.FC = () => {
             Live V2 database records scored with calibrated CatBoost churn risk &amp; 5-arm T-learner policy rules.
           </p>
         </div>
-        <Badge variant="cyan">{fmtInt(total)} customers matched</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          {demoDeclinedId && (
+            <button
+              type="button"
+              onClick={() => setSelectedId(demoDeclinedId)}
+              className="rounded-lg border border-rose-500/45 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/25 transition-colors"
+              title="Jump to a deterministic dataset customer showing a rose Declined wallet-gap card and demo inspection photo"
+            >
+              Demo customer with declined job (#{demoDeclinedId})
+            </button>
+          )}
+          <Badge variant="cyan">{fmtInt(total)} customers matched</Badge>
+        </div>
       </div>
 
       {/* Filters */}

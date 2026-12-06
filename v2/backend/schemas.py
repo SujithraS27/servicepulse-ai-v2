@@ -72,6 +72,7 @@ class CustomerListResponse(BaseModel):
     total: int
     page: int
     page_size: int
+    demo_declined_customer_id: Optional[int] = None
     items: List[CustomerListItem]
 
 

@@ -472,3 +472,18 @@ def test_playbook_overridden_share_computed_from_data():
     expected = round(100.0 * pb["overridden_count"] / pb["total_all_tagged"], 1)
     assert pb["overridden_share_pct"] == expected
     assert pb["page_overridden_count"] == sum(1 for it in pb["items"] if not it["agrees_with_net_value"])
+
+
+def test_demo_declined_customer_id_has_declined_card_and_photo():
+    from v2.backend.services.customer_service import list_customers
+
+    lst = list_customers(page=1, page_size=5)
+    demo_cid = lst["demo_declined_customer_id"]
+    assert demo_cid is not None and demo_cid > 0
+    db = SessionLocal()
+    try:
+        prof = get_customer_profile(customer_id=demo_cid, db=db)
+        assert any(w.state == "Declined" for w in prof.wallet_gaps)
+        assert any(dj.inspection_photo_url for dj in prof.declined_jobs)
+    finally:
+        db.close()

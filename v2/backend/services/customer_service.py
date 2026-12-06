@@ -250,6 +250,48 @@ def get_customer_store() -> CustomerIndexStore:
     return store
 
 
+@lru_cache(maxsize=1)
+def get_demo_declined_customer_id() -> Optional[int]:
+    """Deterministically pick the first customer whose 6-category panel has a Declined state and declined-job photo."""
+    store = get_customer_store()
+    df = store.df
+    cand = df[df["declined_job_value_total"].fillna(0) > 0].sort_values("customer_id", kind="mergesort")
+    if cand.empty:
+        return None
+    conn = sqlite3.connect(f"file:{DB_PATH.as_posix()}?mode=ro", uri=True)
+    try:
+        dec_rows = conn.execute(
+            "SELECT vehicle_id, category, last_completed_ts, completed_count FROM service_category_state_view WHERE declined_count > 0"
+        ).fetchall()
+        dec_by_vid: Dict[int, List[tuple[str, Any, int]]] = {}
+        for vid, cat, lts, cc in dec_rows:
+            dec_by_vid.setdefault(int(vid), []).append((str(cat), lts, int(cc or 0)))
+
+        declined_ro_vids = {
+            int(row[0])
+            for row in conn.execute(
+                "SELECT DISTINCT ro.vehicle_id FROM repair_orders ro JOIN service_lines sl ON sl.ro_id = ro.ro_id "
+                "WHERE sl.status = 'declined' AND sl.category IN ('oil_filters','brakes','tyres','battery','ac_service','belts_hoses')"
+            ).fetchall()
+        }
+    finally:
+        conn.close()
+
+    for _, r in cand.iterrows():
+        vid = int(r["vehicle_id"])
+        if vid not in declined_ro_vids or vid not in dec_by_vid:
+            continue
+        obs_dt = pd.to_datetime(r["observation_date"])
+        for cat, lts, cc in dec_by_vid[vid]:
+            _, month_thresh = CATEGORY_DUE_INTERVALS.get(cat, (None, 12))
+            within_int = False
+            if cc > 0 and lts is not None:
+                within_int = (obs_dt - pd.to_datetime(lts)).days <= int(round(month_thresh * 30.4375))
+            if not within_int:
+                return int(r["customer_id"])
+    return int(cand.iloc[0]["customer_id"])
+
+
 def list_customers(
     *,
     search: Optional[str] = None,
@@ -329,7 +371,13 @@ def list_customers(
             "wallet_gap_count": int(r["due_categories_count"]),
         })
 
-    return {"total": total, "page": page, "page_size": page_size, "items": items}
+    return {
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "demo_declined_customer_id": get_demo_declined_customer_id(),
+        "items": items,
+    }
 
 
 def classify_elsewhere_confidence(
