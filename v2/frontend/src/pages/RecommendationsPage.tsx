@@ -304,7 +304,7 @@ export const RecommendationsPage: React.FC = () => {
             </h2>
             <div className="flex items-center gap-2">
               {selectedDetail.declined_jobs.length > 0 && (
-                <Badge variant="medium">Declined job · Demo placeholder photo</Badge>
+                <Badge variant="medium">Demo placeholder; real photos come from the DMS/inspection tool</Badge>
               )}
               <span className="text-xs text-slate-400">Click any row above to inspect</span>
             </div>

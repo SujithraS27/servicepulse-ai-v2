@@ -120,7 +120,7 @@ export const WhyActionPanel: React.FC<Props> = ({ detail }) => {
               <div className="mt-2 rounded-lg border border-amber-500/35 bg-navy-900/90 p-3 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-slate-100">Re-offer with inspection photo</span>
-                  <Badge variant="medium">Demo placeholder</Badge>
+                  <Badge variant="medium">Demo placeholder; real photos come from the DMS/inspection tool</Badge>
                 </div>
                 {photoUrl ? (
                   <div className="space-y-1.5">

@@ -586,7 +586,7 @@ def _build_customer_playbook_context(
             "precedence_reason": None,
             "inspection_photo_url": first_photo_url,
             "inspection_photo_note": (
-                "Demo placeholder inspection image by category; Discount/Reminder fallback applies when no real DMS photo exists."
+                "Demo placeholder; real photos come from the DMS/inspection tool (Discount/Reminder fallback applies until DMS photos are connected)."
                 if has_declined_jobs
                 else None
             ),
@@ -605,7 +605,7 @@ def _build_customer_playbook_context(
         "precedence_reason": precedence_reason,
         "inspection_photo_url": first_photo_url,
         "inspection_photo_note": (
-            "Demo placeholder inspection image by category; Discount/Reminder fallback applies when no real DMS photo exists."
+            "Demo placeholder; real photos come from the DMS/inspection tool (Discount/Reminder fallback applies until DMS photos are connected)."
             if (has_declined_jobs or sig["signal_key"] == "declined_job_still_due")
             else None
         ),
