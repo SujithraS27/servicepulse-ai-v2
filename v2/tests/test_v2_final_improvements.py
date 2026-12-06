@@ -281,7 +281,9 @@ def test_overview_todays_worklist_top10_eligible():
     wl = ov["todays_worklist"]
     assert len(wl) == 10
     for item in wl:
-        assert item["recommended_action"] != "none"
+        assert item["recommended_action"] != "none" or (
+            item.get("frequency_cap_blocked") and "Frequency cap reached" in item["reason"]
+        )
         assert item["risk_category"] in {"High", "Medium", "Low"}
         assert item["wallet_gap_category"]
         assert item["best_contact_window"]
@@ -310,3 +312,40 @@ def test_outcomes_summary_zero_events_no_nan(tmp_path):
     # Also verify built frontend bundle contains safe zero-event label and no rendered NaN% pattern in PhaseAPage
     phase_a_src = Path("v2/frontend/src/pages/PhaseAPage.tsx").read_text(encoding="utf-8")
     assert "No events yet" in phase_a_src and "fmtPct" in phase_a_src
+
+
+def test_seeded_frequency_cap_1_14_vs_2_7_updates_counts_and_restores(tmp_path):
+    from v2.backend.services.frequency_cap_service import (
+        DEMO_SEED_LABEL,
+        ensure_demo_prior_contacts_seeded,
+    )
+
+    cap_db = tmp_path / "seeded_caps.db"
+    inserted = ensure_demo_prior_contacts_seeded(cap_db)
+    assert inserted > 2000
+
+    # Default (2, 7)
+    q_def = get_recommendations_queue(page=1, page_size=5, outcomes_db_path=cap_db)
+    assert q_def["prior_contact_history_label"] == DEMO_SEED_LABEL
+    assert q_def["blocked_by_frequency_cap"] > 0
+    counts_def = {a["action"]: a["count"] for a in q_def["action_summary"]}
+
+    # Tighten to (1, 14) -> blocked increases and active action counts drop
+    update_frequency_cap_settings(max_contacts_30d=1, min_gap_days=14, db_path=cap_db)
+    q_strict = get_recommendations_queue(page=1, page_size=5, outcomes_db_path=cap_db)
+    assert q_strict["blocked_by_frequency_cap"] > q_def["blocked_by_frequency_cap"]
+    counts_strict = {a["action"]: a["count"] for a in q_strict["action_summary"]}
+    assert counts_strict["none"] > counts_def["none"]
+    assert sum(counts_strict[a] for a in ("reminder", "proof_flex_slot", "discount", "advisor_call")) < sum(
+        counts_def[a] for a in ("reminder", "proof_flex_slot", "discount", "advisor_call")
+    )
+
+    # Reset back to (2, 7) -> restores exact counts and blocked counter
+    update_frequency_cap_settings(max_contacts_30d=2, min_gap_days=7, db_path=cap_db)
+    q_restored = get_recommendations_queue(page=1, page_size=5, outcomes_db_path=cap_db)
+    assert q_restored["blocked_by_frequency_cap"] == q_def["blocked_by_frequency_cap"]
+    assert {a["action"]: a["count"] for a in q_restored["action_summary"]} == counts_def
+
+    # Overview Today's Worklist exposes at least one blocked customer with Frequency cap reached reason when filter is off
+    ov = get_executive_overview()
+    assert any(w.get("frequency_cap_blocked") and "Frequency cap reached" in w["reason"] for w in ov["todays_worklist"])

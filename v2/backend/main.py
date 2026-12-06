@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from v2.backend.config import CORS_ORIGINS
 from v2.backend.routers import analytics, customers, health
 from v2.backend.services.customer_service import get_customer_store
+from v2.backend.services.frequency_cap_service import ensure_demo_prior_contacts_seeded
 from v2.backend.services.model_service import load_model_bundle
 from v2.config import V2_ROOT
 
@@ -22,9 +23,10 @@ logging.basicConfig(level=logging.INFO)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Warm approved V2 model bundles and build customer intelligence index once at startup."""
+    """Warm approved V2 model bundles, build customer index, and seed sandbox demo contacts once at startup."""
     load_model_bundle()
     get_customer_store()
+    ensure_demo_prior_contacts_seeded()
     yield
 
 

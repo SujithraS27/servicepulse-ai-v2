@@ -163,9 +163,9 @@ def get_executive_overview() -> Dict[str, Any]:
         eff_act, _, cap_reason = get_effective_action_with_frequency_cap(
             r, events_map, max_contacts_30d=cap_cfg["max_contacts_30d"], min_gap_days=cap_cfg["min_gap_days"]
         )
-        if cap_reason is not None or eff_act == "none":
+        if cap_reason is None and eff_act == "none":
             continue
-        if act == "advisor_call":
+        if cap_reason is None and act == "advisor_call":
             ck = (int(r["dealership_id"]), str(r["observation_date"]))
             if advisor_counts.get(ck, 0) >= ADVISOR_DAILY_CAPACITY:
                 continue
@@ -173,13 +173,17 @@ def get_executive_overview() -> Dict[str, Any]:
 
         cid = int(r["customer_id"])
         gap_cat = next((CATEGORY_LABELS[c] for c in SERVICE_CATEGORIES if int(r.get(f"cat_gap_{c}") or 0) == 1), "Due interval review")
-        nv_val = round(float(r["estimated_incremental_net_value"]), 2)
+        nv_val = 0.0 if cap_reason is not None else round(float(r["estimated_incremental_net_value"]), 2)
         sig = sig_map.get(cid)
         seg = str(r["segment"])
         reason = (
-            f"{sig['supporting_signal']} · {seg} (${nv_val:.2f} NV)"
-            if sig
-            else f"{seg} · Net Value ${nv_val:.2f} (uplift engine)"
+            cap_reason
+            if cap_reason is not None
+            else (
+                f"{sig['supporting_signal']} · {seg} (${nv_val:.2f} NV)"
+                if sig
+                else f"{seg} · Net Value ${nv_val:.2f} (uplift engine)"
+            )
         )
         todays_worklist.append({
             "customer_id": cid,
@@ -190,6 +194,7 @@ def get_executive_overview() -> Dict[str, Any]:
             "wallet_gap_category": gap_cat,
             "recommended_action": eff_act,
             "display_action": ACTION_DISPLAY_NAMES.get(eff_act, eff_act),
+            "frequency_cap_blocked": cap_reason is not None,
             "best_contact_window": str(r.get("best_contact_window", "")),
             "estimated_incremental_net_value": nv_val,
             "reason": reason,
@@ -433,9 +438,10 @@ def get_recommendations_queue(
     outcomes_db_path=None,
 ) -> Dict[str, Any]:
     from v2.backend.services.frequency_cap_service import (
-        get_effective_action_with_frequency_cap,
+        DEMO_SEED_LABEL,
+        get_cap_cache_epoch,
+        get_capped_recommendations_overlay,
         get_frequency_cap_settings,
-        load_recent_channel_contacts,
     )
     from v2.backend.services.phase_a_service import get_rule_based_recommendations_df
 
@@ -451,24 +457,23 @@ def get_recommendations_queue(
     cap_cfg = get_frequency_cap_settings(outcomes_db_path)
     eff_max = cap_cfg["max_contacts_30d"] if max_contacts_30d is None else int(max_contacts_30d)
     eff_gap = cap_cfg["min_gap_days"] if min_gap_days is None else int(min_gap_days)
-    events_map = load_recent_channel_contacts(outcomes_db_path)
 
-    action_summary = []
-    for act in ACTIONS:
-        sub = df[df[act_col] == act]
-        action_summary.append({
-            "action": act,
-            "display_action": ACTION_DISPLAY_NAMES[act],
-            "count": int(len(sub)),
-            "total_sim_net_value": round(float(sub[nv_col].sum()), 2),
-        })
+    overlay = get_capped_recommendations_overlay(
+        eff_max, eff_gap, sel_mode, get_cap_cache_epoch(), str(outcomes_db_path or "")
+    )
+    action_summary = overlay["action_summary"]
 
-    sub_df = df if (not action or action == "all") else df[df[act_col] == action]
+    work_df = df.copy()
+    work_df["_eff_action"] = overlay["effective_actions"]
+    work_df["_eff_nv"] = overlay["effective_nvs"]
+    work_df["_cap_reason"] = overlay["cap_reasons"]
+
+    sub_df = work_df if (not action or action == "all") else work_df[work_df["_eff_action"] == action]
     if risk_category and risk_category.lower() != "all":
         sub_df = sub_df[sub_df["risk_category"].str.lower() == risk_category.strip().lower()]
     if segment and segment.lower() != "all":
         sub_df = sub_df[sub_df["segment"].str.lower() == segment.strip().lower()]
-    sub_df = sub_df.sort_values(nv_col, ascending=False, kind="mergesort")
+    sub_df = sub_df.sort_values("_eff_nv", ascending=False, kind="mergesort")
     total = int(len(sub_df))
     start = (page - 1) * page_size
     page_df = sub_df.iloc[start : start + page_size]
@@ -476,6 +481,8 @@ def get_recommendations_queue(
     items = []
     for _, r in page_df.iterrows():
         act = str(r[act_col])
+        eff_act = str(r["_eff_action"])
+        cap_reason = r["_cap_reason"] if pd.notna(r["_cap_reason"]) else None
         sms_c = bool((r.get("sms_consent") or 0) == 1)
         email_c = bool((r.get("email_consent") or 0) == 1)
         call_c = bool((r.get("call_consent") or 0) == 1)
@@ -483,15 +490,12 @@ def get_recommendations_queue(
         p_b_map = {a: float(r[f"p_book_{a}"]) for a in ACTIONS}
         is_sd = str(r["segment"]) == "Sleeping Dogs"
         _, comps = evaluate_customer_actions(p_b_map, sms_c, email_c, call_c, opt_o, is_sleeping_dog=is_sd)
-        comp = next((c for c in comps if c["action"] == act), comps[0])
+        comp = next((c for c in comps if c["action"] == eff_act), comps[0])
 
-        eff_act, _, cap_reason = get_effective_action_with_frequency_cap(
-            r, events_map, max_contacts_30d=eff_max, min_gap_days=eff_gap, action_override=act
-        )
         display_act = ACTION_DISPLAY_NAMES[eff_act]
         eligible_flag = (bool(comp["eligible"]) and eff_act != "none" and cap_reason is None)
         if cap_reason is not None:
-            elig_reason = cap_reason
+            elig_reason = str(cap_reason)
         elif eff_act == "none":
             elig_reason = (
                 str(r.get("rule_reason"))
@@ -526,12 +530,14 @@ def get_recommendations_queue(
             "expected_contribution": exp_contrib,
             "contact_cost": float(comp["contact_cost"]),
             "discount_cost": float(comp["discount_cost"]),
-            "estimated_incremental_net_value": 0.0 if cap_reason is not None else float(r[nv_col]),
+            "estimated_incremental_net_value": float(r["_eff_nv"]),
         })
 
     return {
         "selection_mode": sel_mode,
         "action_summary": action_summary,
+        "blocked_by_frequency_cap": overlay["blocked_by_frequency_cap"],
+        "prior_contact_history_label": DEMO_SEED_LABEL,
         "frequency_cap_settings": {"max_contacts_30d": eff_max, "min_gap_days": eff_gap},
         "total": total,
         "page": page,

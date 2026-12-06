@@ -9,8 +9,9 @@ from v2.backend.services.worklist_service import get_recommendations_worklist_cs
 from v2.config import ACTIONS
 
 
-def test_worklist_csv_columns_and_guardrails():
-    csv_text = get_recommendations_worklist_csv()
+def test_worklist_csv_columns_and_guardrails(tmp_path):
+    empty_db = tmp_path / "empty_caps.db"
+    csv_text = get_recommendations_worklist_csv(outcomes_db_path=empty_db)
     reader = csv.DictReader(io.StringIO(csv_text))
     assert reader.fieldnames == [
         "customer_id",
@@ -26,7 +27,7 @@ def test_worklist_csv_columns_and_guardrails():
         "selection_mode",
     ]
     rows = list(reader)
-    # 22,165 non-'none' recommendations minus 43 rows lacking active channel consent = 22,122
+    # Unseeded DB baseline: 22,165 non-'none' recommendations minus 43 rows lacking active channel consent = 22,122
     assert len(rows) == 22122
     assert all(r["selection_mode"] == "uplift" for r in rows)
     advisor_count = 0
@@ -49,14 +50,19 @@ def test_worklist_csv_columns_and_guardrails():
     assert advisor_count == 114
     assert saw_manager_tag is True
 
+    # Default seeded sandbox DB must exclude frequency-cap-blocked customers
+    seeded_rows = list(csv.DictReader(io.StringIO(get_recommendations_worklist_csv())))
+    assert 0 < len(seeded_rows) < 22122
 
-def test_worklist_csv_action_and_empty_filters():
-    csv_text = get_recommendations_worklist_csv(action="advisor_call")
+
+def test_worklist_csv_action_and_empty_filters(tmp_path):
+    empty_db = tmp_path / "empty_caps_2.db"
+    csv_text = get_recommendations_worklist_csv(action="advisor_call", outcomes_db_path=empty_db)
     rows = list(csv.DictReader(io.StringIO(csv_text)))
     assert len(rows) == 114
     assert all(r["action"] == "advisor_call" for r in rows)
 
-    high_text = get_recommendations_worklist_csv(action="advisor_call", risk_category="High")
+    high_text = get_recommendations_worklist_csv(action="advisor_call", risk_category="High", outcomes_db_path=empty_db)
     high_rows = list(csv.DictReader(io.StringIO(high_text)))
     assert len(high_rows) <= 114 and all(r["risk_category"] == "High" for r in high_rows)
 

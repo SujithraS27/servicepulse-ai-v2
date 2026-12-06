@@ -12,6 +12,7 @@ import pandas as pd
 from v2.backend.config import DEFAULT_SERVICE_MARGIN, OUTCOMES_DB_PATH
 from v2.backend.services.customer_service import get_customer_store
 from v2.backend.services.frequency_cap_service import (
+    bump_cap_cache_epoch,
     get_effective_action_with_frequency_cap,
     get_frequency_cap_settings,
     load_recent_channel_contacts,
@@ -250,6 +251,8 @@ def record_outcome_and_evaluate(
         conn.commit()
     finally:
         conn.close()
+    if outcomes_db_path is None:
+        bump_cap_cache_epoch()
 
     return {
         "recorded": True,

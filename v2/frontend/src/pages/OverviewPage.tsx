@@ -46,6 +46,7 @@ interface OverviewData {
     wallet_gap_category: string;
     recommended_action: string;
     display_action: string;
+    frequency_cap_blocked?: boolean;
     best_contact_window: string;
     estimated_incremental_net_value: number;
     reason: string;
@@ -64,6 +65,7 @@ export const OverviewPage: React.FC<{ role?: "manager" | "advisor" }> = ({ role 
   const [deckAttendPct, setDeckAttendPct] = useState(80);
   const [deckRoValue, setDeckRoValue] = useState(250);
   const [showHowWeDiffer, setShowHowWeDiffer] = useState(false);
+  const [hideCapBlocked, setHideCapBlocked] = useState(false);
 
   const load = () => {
     setError(null);
@@ -400,13 +402,24 @@ export const OverviewPage: React.FC<{ role?: "manager" | "advisor" }> = ({ role 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-100">
-                Today&apos;s Worklist (Top 10 Eligible Customers)
+                Today&apos;s Worklist (Top 10 Eligible Candidates)
               </h2>
               <p className="text-xs text-slate-400">
-                Ranked by simulated Net Value with consent, Sleeping Dog suppression, 20/day advisor capacity, and frequency caps enforced.
+                Ranked by simulated Net Value with consent, Sleeping Dog suppression, 20/day advisor capacity, and frequency caps evaluated (Synthetic prior-contact history (demo)).
               </p>
             </div>
-            <Badge variant="cyan">Synthetic · Guardrails Active</Badge>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={hideCapBlocked}
+                  onChange={(e) => setHideCapBlocked(e.target.checked)}
+                  className="rounded border-navy-600 bg-navy-900"
+                />
+                <span>Hide cap-blocked</span>
+              </label>
+              <Badge variant="cyan">Synthetic · Guardrails Active</Badge>
+            </div>
           </div>
           <div className="table-wrapper">
             <table className="w-full text-left text-xs">
@@ -422,30 +435,34 @@ export const OverviewPage: React.FC<{ role?: "manager" | "advisor" }> = ({ role 
                 </tr>
               </thead>
               <tbody className="divide-y divide-navy-700/60">
-                {data.todays_worklist.map((w) => (
-                  <tr key={w.customer_id} className="hover:bg-navy-800/40">
-                    <td className="py-2 pr-3 font-medium text-slate-100">
-                      {w.name} <span className="text-slate-400 font-normal">(#{w.customer_id})</span>
-                    </td>
-                    <td className="py-2 px-3">
-                      <Badge variant={w.risk_category === "High" ? "high" : w.risk_category === "Medium" ? "medium" : "low"}>
-                        {w.risk_category} ({(w.churn_probability * 100).toFixed(0)}%)
-                      </Badge>
-                    </td>
-                    <td className="py-2 px-3 text-slate-300">{w.wallet_gap_category}</td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1.5">
-                        <Badge variant="teal">{w.display_action}</Badge>
-                        {w.recommended_action === "proof_flex_slot" && <Badge variant="medium">Provisional</Badge>}
-                      </div>
-                    </td>
-                    <td className="py-2 px-3 font-mono text-[11px] text-slate-300">{w.best_contact_window}</td>
-                    <td className="py-2 px-3 text-right font-mono font-semibold text-cyan-300">
-                      {fmtUsd(w.estimated_incremental_net_value)}
-                    </td>
-                    <td className="py-2 pl-3 text-slate-400">{w.reason}</td>
-                  </tr>
-                ))}
+                {data.todays_worklist
+                  .filter((w) => !(hideCapBlocked && w.frequency_cap_blocked))
+                  .map((w) => (
+                    <tr key={w.customer_id} className="hover:bg-navy-800/40">
+                      <td className="py-2 pr-3 font-medium text-slate-100">
+                        {w.name} <span className="text-slate-400 font-normal">(#{w.customer_id})</span>
+                      </td>
+                      <td className="py-2 px-3">
+                        <Badge variant={w.risk_category === "High" ? "high" : w.risk_category === "Medium" ? "medium" : "low"}>
+                          {w.risk_category} ({(w.churn_probability * 100).toFixed(0)}%)
+                        </Badge>
+                      </td>
+                      <td className="py-2 px-3 text-slate-300">{w.wallet_gap_category}</td>
+                      <td className="py-2 px-3">
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant={w.frequency_cap_blocked ? "high" : "teal"}>{w.display_action}</Badge>
+                          {w.recommended_action === "proof_flex_slot" && <Badge variant="medium">Provisional</Badge>}
+                        </div>
+                      </td>
+                      <td className="py-2 px-3 font-mono text-[11px] text-slate-300">{w.best_contact_window}</td>
+                      <td className="py-2 px-3 text-right font-mono font-semibold text-cyan-300">
+                        {fmtUsd(w.estimated_incremental_net_value)}
+                      </td>
+                      <td className={`py-2 pl-3 ${w.frequency_cap_blocked ? "text-rose-300 font-medium" : "text-slate-400"}`}>
+                        {w.reason}
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>

@@ -8,6 +8,9 @@ import { fmtInt, fmtUsd } from "../utils/format";
 
 interface RecommendationsData {
   selection_mode?: "uplift" | "rule_based";
+  blocked_by_frequency_cap?: number;
+  prior_contact_history_label?: string;
+  frequency_cap_settings?: { max_contacts_30d: number; min_gap_days: number };
   action_summary: { action: string; display_action: string; count: number; total_sim_net_value: number }[];
   total: number;
   page: number;
@@ -48,6 +51,19 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<CustomerDetailResponse | null>(null);
+  const [capSaving, setCapSaving] = useState(false);
+
+  const applyFrequencyCapPreset = (max30d: number, minGap: number) => {
+    setCapSaving(true);
+    api
+      .post("/guardrails/frequency-cap", { max_contacts_30d: max30d, min_gap_days: minGap })
+      .then(() => {
+        setPage(1);
+        load();
+      })
+      .catch(() => {})
+      .finally(() => setCapSaving(false));
+  };
 
   const load = () => {
     setError(null);
@@ -185,6 +201,44 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
           {exportBlockedReason}
         </div>
       )}
+
+      {/* Frequency-Cap Blocked Counter + Quick Preset Bar */}
+      <Card className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Badge variant="high">
+            Blocked by frequency cap: {fmtInt(data.blocked_by_frequency_cap ?? 0)}
+          </Badge>
+          <span className="text-slate-300">
+            Active per-channel cap:{" "}
+            <strong className="font-mono text-cyan-300">
+              max {data.frequency_cap_settings?.max_contacts_30d ?? 2} / 30d
+            </strong>
+            , min gap{" "}
+            <strong className="font-mono text-cyan-300">
+              {data.frequency_cap_settings?.min_gap_days ?? 7}d
+            </strong>
+          </span>
+          <Badge variant="muted">{data.prior_contact_history_label ?? "Synthetic prior-contact history (demo)"}</Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            disabled={capSaving}
+            onClick={() => applyFrequencyCapPreset(1, 14)}
+            className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+          >
+            Test strict cap (1 / 14d)
+          </button>
+          <button
+            type="button"
+            disabled={capSaving}
+            onClick={() => applyFrequencyCapPreset(2, 7)}
+            className="rounded border border-navy-600 bg-navy-900 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-navy-800 disabled:opacity-50"
+          >
+            Reset default (2 / 7d)
+          </button>
+        </div>
+      </Card>
 
       {/* Action Summary Filter Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
