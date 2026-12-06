@@ -45,6 +45,11 @@ const SEG_COLORS = ["#22d3ee", "#2dd4bf", "#64748b", "#f59e0b"];
 export const OverviewPage: React.FC = () => {
   const [data, setData] = useState<OverviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deckFlagPct, setDeckFlagPct] = useState(20);
+  const [deckContactPct, setDeckContactPct] = useState(60);
+  const [deckConvertPct, setDeckConvertPct] = useState(25);
+  const [deckAttendPct, setDeckAttendPct] = useState(80);
+  const [deckRoValue, setDeckRoValue] = useState(250);
 
   const load = () => {
     setError(null);
@@ -256,6 +261,123 @@ export const OverviewPage: React.FC = () => {
               );
             })}
           </div>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <h2 className="text-sm font-semibold text-amber-200">
+              Deck illustration (Editable Slide 5 Funnel · Not Simulator Output)
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                setDeckFlagPct(20);
+                setDeckContactPct(60);
+                setDeckConvertPct(25);
+                setDeckAttendPct(80);
+                setDeckRoValue(250);
+              }}
+              className="rounded border border-navy-700 bg-navy-950 px-2 py-0.5 text-[11px] text-slate-300 hover:border-cyan-500"
+            >
+              Reset 20/60/25/80/$250
+            </button>
+          </div>
+          <p className="text-xs text-slate-400 mb-3">
+            Synthetic dataset skip rate is ~{((data.kpis.simulated_skip_rate ?? 0.697) * 100).toFixed(1)}% (~70% baseline skip), vs. the deck&apos;s illustrative 20% flagged assumption below.
+          </p>
+          <div className="grid grid-cols-5 gap-1.5 mb-3 text-[11px]">
+            <label className="space-y-0.5 text-slate-400">
+              <span>Flag %</span>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={deckFlagPct}
+                onChange={(e) => setDeckFlagPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+                className="w-full rounded border border-navy-700 bg-navy-950 px-1.5 py-1 font-mono text-slate-100"
+              />
+            </label>
+            <label className="space-y-0.5 text-slate-400">
+              <span>Contact %</span>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={deckContactPct}
+                onChange={(e) => setDeckContactPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+                className="w-full rounded border border-navy-700 bg-navy-950 px-1.5 py-1 font-mono text-slate-100"
+              />
+            </label>
+            <label className="space-y-0.5 text-slate-400">
+              <span>Book %</span>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={deckConvertPct}
+                onChange={(e) => setDeckConvertPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+                className="w-full rounded border border-navy-700 bg-navy-950 px-1.5 py-1 font-mono text-slate-100"
+              />
+            </label>
+            <label className="space-y-0.5 text-slate-400">
+              <span>Show %</span>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={deckAttendPct}
+                onChange={(e) => setDeckAttendPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+                className="w-full rounded border border-navy-700 bg-navy-950 px-1.5 py-1 font-mono text-slate-100"
+              />
+            </label>
+            <label className="space-y-0.5 text-slate-400">
+              <span>Avg RO $</span>
+              <input
+                type="number"
+                min={1}
+                max={2000}
+                value={deckRoValue}
+                onChange={(e) => setDeckRoValue(Math.max(0, Number(e.target.value) || 0))}
+                className="w-full rounded border border-navy-700 bg-navy-950 px-1.5 py-1 font-mono text-slate-100"
+              />
+            </label>
+          </div>
+          {(() => {
+            const base = 1000;
+            const flagged = Math.round(base * (deckFlagPct / 100));
+            const contacted = Math.round(flagged * (deckContactPct / 100));
+            const booked = Math.round(contacted * (deckConvertPct / 100));
+            const completed = Math.round(booked * (deckAttendPct / 100));
+            const grossRo = completed * deckRoValue;
+            const stages = [
+              { label: "Active customers", value: fmtInt(base), pct: 100 },
+              { label: `Flagged (${deckFlagPct}%)`, value: fmtInt(flagged), pct: deckFlagPct },
+              { label: `Contacted (${deckContactPct}%)`, value: fmtInt(contacted), pct: Math.round((contacted / base) * 100) },
+              { label: `Booked (${deckConvertPct}%)`, value: fmtInt(booked), pct: Math.max(3, Math.round((booked / base) * 100)) },
+              { label: `Completed (${deckAttendPct}%)`, value: fmtInt(completed), pct: Math.max(2, Math.round((completed / base) * 100)) },
+            ];
+            return (
+              <div className="space-y-2">
+                {stages.map((s) => (
+                  <div key={s.label} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-slate-200">{s.label}</span>
+                      <span className="font-mono text-amber-300">{s.value}</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded bg-navy-950">
+                      <div className="h-1.5 rounded bg-amber-400/80" style={{ width: `${Math.max(2, s.pct)}%` }} />
+                    </div>
+                  </div>
+                ))}
+                <div className="mt-2 rounded border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Gross RO revenue: <strong className="font-mono">{fmtUsd(grossRo)}</strong> ({fmtInt(completed)} × {fmtUsd(deckRoValue)})
+                  </span>
+                  <span className="text-[11px] text-amber-300/90">before incentive and operating costs. Not profit.</span>
+                </div>
+              </div>
+            );
+          })()}
         </Card>
       </div>
 
