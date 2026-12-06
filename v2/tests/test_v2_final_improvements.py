@@ -419,3 +419,15 @@ def test_segments_conservative_view_strictest_threshold():
     seg_src = Path("v2/frontend/src/pages/SegmentsPage.tsx").read_text(encoding="utf-8")
     assert "Conservative view" in seg_src
     assert "The synthetic simulator is optimistic; real shares must be recalibrated in the pilot." in seg_src
+
+
+def test_overview_headline_completion_reconciliation_table():
+    ov = get_executive_overview()
+    assert ov["kpis"]["closed_loop_won_back_mean"] == 743.4
+    assert ov["kpis"]["closed_loop_won_back_std"] == 144.0
+    comp = ov["completion_comparison"]
+    assert len(comp) == 3
+    assert "743.4 ± 144.0" in comp[0]["metric"]
+    assert comp[1]["metric"] == "888"
+    assert "single-seed test replay" in comp[1]["label"].lower()
+    assert "full-population expected" in comp[2]["label"].lower()

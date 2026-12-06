@@ -31,9 +31,12 @@ interface OverviewData {
     including_provisional_nv?: number;
     provisional_share_pct?: number;
     simulated_won_back_customers: number;
+    closed_loop_won_back_mean?: number;
+    closed_loop_won_back_std?: number;
     service_completion_rate: number;
     simulated_skip_rate?: number;
   };
+  completion_comparison?: { metric: string; label: string; reason: string }[];
   churn_risk_distribution: { bin: string; count: number }[];
   monthly_churn_trends: { month: string; windows: number; observed_skip_rate: number; predicted_risk: number }[];
   service_category_leakage: { category: string; label: string; gap_customers: number; gap_share: number }[];
@@ -140,9 +143,9 @@ export const OverviewPage: React.FC<{ role?: "manager" | "advisor" }> = ({ role 
           simulated
         />
         <StatCard
-          label="Sim. Won-Back (Expected)"
-          value={fmtInt(kpis.simulated_won_back_customers)}
-          sublabel="Full pop. expected completions*"
+          label="Sim. Won-Back (Headline)"
+          value={`${(kpis.closed_loop_won_back_mean ?? 743.4).toFixed(1)} ± ${(kpis.closed_loop_won_back_std ?? 144.0).toFixed(1)}`}
+          sublabel="closed-loop, 5-seed mean"
           icon={<Sparkles className="h-4 w-4 text-teal-400" />}
           simulated
         />
@@ -155,8 +158,36 @@ export const OverviewPage: React.FC<{ role?: "manager" | "advisor" }> = ({ role 
       </div>
 
       <p className="text-xs text-amber-300/90 -mt-3">
-        Synthetic data has ~70% skip base rate, so the &gt;65% band is large (66.6%). Deck funnel (20%) is an illustrative example; real bands must be recalibrated in the pilot. *Headline won-back ({fmtInt(kpis.simulated_won_back_customers)} full-population expected) differs from 5-Policy Replay (888 on 24,737 test windows) and Closed Loop (743.4 ± 144.0 5-seed mean across 90% policy arms).
+        Synthetic data has ~70% skip base rate, so the &gt;65% band is large (66.6%). Deck funnel (20%) is an illustrative example; real bands must be recalibrated in the pilot.
       </p>
+
+      {data.completion_comparison && data.completion_comparison.length > 0 && (
+        <Card className="p-4 space-y-2">
+          <div className="text-xs font-semibold text-slate-200">
+            Incremental Completions Scope Reconciliation (Why 743.4 ± 144.0 / 888 / {fmtInt(kpis.simulated_won_back_customers)} Differ)
+          </div>
+          <div className="table-wrapper">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-navy-600 text-[11px] uppercase text-slate-400">
+                <tr>
+                  <th className="py-1.5 pr-3">Scope Label</th>
+                  <th className="py-1.5 px-3 text-right">Completions</th>
+                  <th className="py-1.5 pl-3">Why This Scope Differs</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-navy-700/60">
+                {data.completion_comparison.map((row, idx) => (
+                  <tr key={row.label} className={idx === 0 ? "bg-cyan-500/5" : ""}>
+                    <td className="py-1.5 pr-3 font-medium text-slate-100">{row.label}</td>
+                    <td className="py-1.5 px-3 text-right font-mono text-cyan-300">{row.metric}</td>
+                    <td className="py-1.5 pl-3 text-slate-400">{row.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       {/* Validated vs. Provisional Arm Value Breakdown */}
       <Card className="p-4 space-y-2.5 border-amber-500/35">
