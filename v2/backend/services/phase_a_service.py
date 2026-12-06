@@ -682,12 +682,20 @@ def get_phase_a_playbook(
     start = (page - 1) * page_size
     page_rows = filtered[start : start + page_size]
 
+    overridden_total = sum(1 for r in all_rows if not bool(r["agrees_with_net_value"]))
+    overridden_share_pct = round(100.0 * overridden_total / max(1, len(all_rows)), 1)
+    page_overridden_count = sum(1 for r in page_rows if not bool(r["agrees_with_net_value"]))
+
     return {
         "label": ILLUSTRATIVE_LABEL,
         "precedence_note": "Explanatory layer only. Consent/opt-out, Sleeping Dog suppression, 20/day advisor capacity, and the uplift net-value engine strictly govern final decisions.",
         "signal_definitions": SIGNAL_DEFINITIONS,
         "signal_counts": counts,
         "total_tagged": total,
+        "total_all_tagged": len(all_rows),
+        "overridden_count": overridden_total,
+        "overridden_share_pct": overridden_share_pct,
+        "page_overridden_count": page_overridden_count,
         "page": page,
         "page_size": page_size,
         "items": page_rows,

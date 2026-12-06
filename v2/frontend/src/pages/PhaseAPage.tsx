@@ -100,6 +100,10 @@ interface PlaybookResponse {
   }[];
   signal_counts: Record<string, number>;
   total_tagged: number;
+  total_all_tagged?: number;
+  overridden_count?: number;
+  overridden_share_pct?: number;
+  page_overridden_count?: number;
   page: number;
   page_size: number;
   items: {
@@ -523,6 +527,16 @@ export const PhaseAPage: React.FC = () => {
             </p>
           </div>
           <Badge variant="cyan">{fmtInt(playbook.total_tagged)} tagged customers · heuristic signal tags; low thresholds; not findings</Badge>
+        </div>
+
+        <div className="rounded-lg border border-cyan-500/35 bg-cyan-950/20 px-4 py-2.5 text-xs text-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            The table explains the signal; the net-value engine decides. Advisor Call is usually overridden because of cost or missing call consent.
+          </span>
+          <Badge variant="medium">
+            Overridden in {(playbook.overridden_share_pct ?? 0).toFixed(1)}% of tagged customers (
+            {fmtInt(playbook.overridden_count ?? 0)} / {fmtInt(playbook.total_all_tagged ?? playbook.total_tagged)})
+          </Badge>
         </div>
 
         {/* Task 7: Deck Signal -> Build Action Key Mapping Table + Task 6 Likely Elsewhere */}

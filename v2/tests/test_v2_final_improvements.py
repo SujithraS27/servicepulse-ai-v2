@@ -463,3 +463,12 @@ def test_phase_a_timing_method_demo_and_no_reminder_logs_label():
     src = Path("v2/frontend/src/pages/PhaseAPage.tsx").read_text(encoding="utf-8")
     assert "Method demo; to be tuned on real reminder logs" in src
     assert "No real reminder logs yet" in src
+
+
+def test_playbook_overridden_share_computed_from_data():
+    pb = get_phase_a_playbook(page=1, page_size=10)
+    assert pb["overridden_count"] > 0
+    assert 0.0 < pb["overridden_share_pct"] < 100.0
+    expected = round(100.0 * pb["overridden_count"] / pb["total_all_tagged"], 1)
+    assert pb["overridden_share_pct"] == expected
+    assert pb["page_overridden_count"] == sum(1 for it in pb["items"] if not it["agrees_with_net_value"])
