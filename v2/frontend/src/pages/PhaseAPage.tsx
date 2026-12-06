@@ -346,13 +346,18 @@ export const PhaseAPage: React.FC = () => {
             </h2>
             <p className="text-xs text-amber-300 mt-0.5">{timing.segment_label}</p>
           </div>
-          <Badge variant="cyan">{fmtInt(timing.total_reminder_window_pairs)} reminder-window pairs</Badge>
+          <Badge variant={timing.total_reminder_window_pairs === 0 ? "medium" : "cyan"}>
+            {timing.total_reminder_window_pairs === 0
+              ? "No real reminder logs yet"
+              : `${fmtInt(timing.total_reminder_window_pairs)} reminder-window pairs`}
+          </Badge>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-3">
-            <div className="text-xs font-semibold text-slate-200">
-              Predicted Skip Risk vs. Days-to-Due (-30..+30 Days, Feature Store)
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-semibold text-slate-200">
+              <span>Predicted Skip Risk vs. Days-to-Due (-30..+30 Days, Feature Store)</span>
+              <Badge variant="medium">Method demo; to be tuned on real reminder logs</Badge>
             </div>
             {(timing.risk_curve_by_days_to_due?.length ?? 0) > 0 ? (
               <div className="space-y-1.5">
@@ -433,8 +438,9 @@ export const PhaseAPage: React.FC = () => {
 
           <div className="space-y-4">
             <div>
-              <div className="text-xs font-semibold text-slate-200 mb-2">
-                Illustrative Contact Window by Uplift Segment ({timing.segment_label})
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-semibold text-slate-200 mb-2">
+                <span>Illustrative Contact Window by Uplift Segment ({timing.segment_label})</span>
+                <Badge variant="medium">Method demo; to be tuned on real reminder logs</Badge>
               </div>
               <div className="table-wrapper">
                 <table className="w-full text-left text-xs">

@@ -455,3 +455,11 @@ def test_simulator_break_even_contact_and_margin_math_and_note():
     assert "Deck example uses illustrative booking probabilities. The model" in sim_src
     assert "stays ahead of the discount while contact cost is below" in sim_src
     assert "stays ahead of the discount while service margin is" in sim_src
+
+
+def test_phase_a_timing_method_demo_and_no_reminder_logs_label():
+    from pathlib import Path
+
+    src = Path("v2/frontend/src/pages/PhaseAPage.tsx").read_text(encoding="utf-8")
+    assert "Method demo; to be tuned on real reminder logs" in src
+    assert "No real reminder logs yet" in src
