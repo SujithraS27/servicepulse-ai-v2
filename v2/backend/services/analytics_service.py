@@ -252,6 +252,11 @@ def get_churn_intelligence() -> Dict[str, Any]:
         })
 
     overview = get_executive_overview()
+    probs = df["churn_prob"].to_numpy(dtype=float)
+    q50, q80 = np.quantile(probs, [0.50, 0.80])
+    pct_high = int((probs >= q80).sum())
+    pct_med = int(((probs >= q50) & (probs < q80)).sum())
+    pct_low = int((probs < q50).sum())
     tier_thresholds = {"High": ">65%", "Medium": "30–65%", "Low": "<30%"}
     return {
         "note": "Churn probability measures baseline skip risk under reminder-only; it is distinct from treatment uplift.",
@@ -259,6 +264,12 @@ def get_churn_intelligence() -> Dict[str, Any]:
             {"tier": t, "threshold_label": tier_thresholds[t], "count": int(tier_counts.get(t, 0))}
             for t in ["High", "Medium", "Low"]
         ],
+        "percentile_risk_tiers": [
+            {"tier": "High", "threshold_label": f"Top 20% (>= {q80 * 100:.1f}%)", "count": pct_high},
+            {"tier": "Medium", "threshold_label": f"Next 30% ({q50 * 100:.1f}–{q80 * 100:.1f}%)", "count": pct_med},
+            {"tier": "Low", "threshold_label": f"Bottom 50% (< {q50 * 100:.1f}%)", "count": pct_low},
+        ],
+        "percentile_note": "Recalibrate in pilot: percentile buckets adapt to each dealership's local skip base rate.",
         "risk_histogram": overview["churn_risk_distribution"],
         "monthly_trends": overview["monthly_churn_trends"],
         "top_risk_drivers": drivers,

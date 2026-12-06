@@ -7,6 +7,8 @@ import { fmtInt } from "../utils/format";
 interface ChurnIntelData {
   note: string;
   risk_tiers: { tier: string; threshold_label?: string; count: number }[];
+  percentile_risk_tiers?: { tier: string; threshold_label?: string; count: number }[];
+  percentile_note?: string;
   risk_histogram: { bin: string; count: number }[];
   monthly_trends: { month: string; observed_skip_rate: number; predicted_risk: number }[];
   top_risk_drivers: { feature: string; label: string; importance: number }[];
@@ -28,6 +30,7 @@ interface ChurnIntelData {
 
 export const ChurnIntelligencePage: React.FC = () => {
   const [data, setData] = useState<ChurnIntelData | null>(null);
+  const [tierMode, setTierMode] = useState<"deck" | "percentile">("deck");
   const [error, setError] = useState<string | null>(null);
 
   const load = () => {
@@ -51,7 +54,27 @@ export const ChurnIntelligencePage: React.FC = () => {
           <h1 className="text-xl font-semibold text-slate-50">Churn Intelligence</h1>
           <p className="text-sm text-slate-400">{data.note}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-navy-600 bg-navy-900 p-0.5 text-xs" role="group" aria-label="Risk tier bucketing mode">
+            <button
+              type="button"
+              onClick={() => setTierMode("deck")}
+              className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                tierMode === "deck" ? "bg-cyan-500/20 text-cyan-200" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Fixed (&lt;30 / 30–65 / &gt;65%)
+            </button>
+            <button
+              type="button"
+              onClick={() => setTierMode("percentile")}
+              className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                tierMode === "percentile" ? "bg-amber-500/20 text-amber-200" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Percentile (Recalibrate in Pilot)
+            </button>
+          </div>
           <Badge variant="cyan">Calibrator: {data.calibration_context.calibrator_selected}</Badge>
           <Badge variant="teal">Val-F1 Thr: {data.calibration_context.threshold_val_f1.toFixed(2)}</Badge>
         </div>
@@ -59,7 +82,7 @@ export const ChurnIntelligencePage: React.FC = () => {
 
       {/* Tier Summary & Calibration Context */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-        {data.risk_tiers.map((t) => (
+        {(tierMode === "percentile" && data.percentile_risk_tiers ? data.percentile_risk_tiers : data.risk_tiers).map((t) => (
           <Card key={t.tier} className="p-4">
             <p className="text-xs uppercase text-slate-400">
               {t.tier} Risk Tier {t.threshold_label ? `(${t.threshold_label})` : ""}

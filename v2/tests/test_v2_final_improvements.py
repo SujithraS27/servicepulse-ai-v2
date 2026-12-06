@@ -287,3 +287,11 @@ def test_overview_todays_worklist_top10_eligible():
         assert item["best_contact_window"]
         assert item["reason"]
         assert item["estimated_incremental_net_value"] >= 0.0
+
+
+def test_churn_intelligence_percentile_risk_tiers():
+    ci = get_churn_intelligence()
+    pt = ci["percentile_risk_tiers"]
+    assert len(pt) == 3
+    assert sum(t["count"] for t in pt) == 25_000
+    assert "recalibrate in pilot" in ci["percentile_note"].lower()
