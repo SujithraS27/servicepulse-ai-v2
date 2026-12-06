@@ -268,18 +268,20 @@ python -m pytest v2/tests -v
 
 | Area | Scope & Behavior Summary | Status |
 |---|---|---|
-| **(A) Action Selection Engine** | 5-arm T-learner + Net-Value optimization (`proof_flex_slot`, `discount`, `advisor_call`) with Sleeping Dog, opt-out, consent, and `20/day` advisor capacity guardrails governs action selection. | **Implemented** |
-| **(A) Signal-to-Action Table & Evidence** | Playbook (`PhaseAPage`) and `WhyActionPanel` expose explanatory mappings (*Price surprise / Service delay → Manager Call*; *Repeat cancellations → One-Tap Rescheduling*; *Declined work → Discount `$25` fallback*) as a non-overriding heuristic layer alongside offline CSV worklist export. Full rule override & DMS inspection photos remain planned. | **Partial** |
-| **(B) Risk Bands** | Matches submitted deck thresholds without gaps or overlaps (`Low <30%`, `Medium 30–65%`, `High >65%`, yielded `42 / 8,311 / 16,647`). Separate validation binary operating cutoff (`0.42`) remains in `business_cost_threshold.json`. | **Implemented** |
-| **(C) Zero/Negative Net Value Fallback** | When estimated incremental Net Value `<= 0` for eligible customers, system retains standard `reminder` rather than suppressed or negative-value outreach (`Sleeping Dogs` and opted-out customers remain `none`). | **Implemented** |
-| **(D) Phase A Synthetic Operational Views** | Operational KPIs (Wallet Share/Vehicle, Declined-Work Conversion, Opt-Out Rate), customer response-lag lookup, standalone contact-timing DB guard (`Pilot metric, not measured` when `target_windows`/`reminders` omitted), and filtered CSV worklist run on synthetic data. | **Implemented** *(Synthetic Only)* |
-| **(E) Role-Based Access Control (RBAC)** | Advisor vs. manager permissions and authentication controls planned for live dealership pilot. | **Roadmap** |
-| **(E) Live CRM & Advisor Task Integration** | Bidirectional CRM/DMS sync and automated manager-review task creation (offline CSV handoff only today). | **Roadmap** |
-| **(E) Real-Dealership Outcome Feedback Loop** | Live feedback cycle (`Recommended Action → Actual Customer Outcome → Outcome Recording → Future Evaluation`) integrated with real dealership ROs. | **Roadmap** |
-| **(E) Live CSAT & Complaint KPIs** | Live customer satisfaction and post-outreach complaint monitoring (`Planned pilot metric. Not measured in this submission.` today). | **Roadmap** |
-| **(E) Real-Reminder Contact Timing** | Automated optimal contact-window scheduling from real dealership reminder logs (`target_windows` / `reminders` pipeline). | **Roadmap** |
-| **(F–G) Demo Alignment, Formatting & MDE Disclosure** | Unified `en-US` formatting and `-$X.XX` sign placement, rounded incremental completions (`1,841` / `+888` vs. `+743.4 ± 144.0` 5-seed mean), real per-row playbook precedence reasons, single-dealership (`~5,000`, achievable MDE `+6.40 pp`) vs. multi-store (`22,224` for `+3 pp`) sizing, and illustrative Slide 4/5 footnotes. | **Implemented** |
-| **(G) Slide 4 Preset Alignment** | The prototype refines slide 4 (live formula, `$25` canonical discount; `Reminder 35%`, `Proof+Flex Slot 52%`, `Discount 58%`, `Advisor Call 48%` extra illustrative → `$0.00 / $14.32 / $10.48 / $4.48`, labeled `"Illustrative hypothetical, not a dataset customer."`) and figures may differ from the deck. | **Implemented** |
+| **(A) Action Selection Engine & Rule Toggle** | 5-arm T-learner + Net-Value optimization (`Uplift Net-Value (Primary)`) governs default decisions, alongside a live **Rule-Based (Deck Signal)** comparison toggle (`mode=rule_based`) that preserves Sleeping Dog, opt-out, consent, `20/day` advisor capacity, frequency cap, and `NV <= 0 -> reminder` guardrails. | **Implemented** |
+| **(A) Signal-to-Action Table & Inspection Photo** | Playbook (`PhaseAPage`) and `WhyActionPanel` expose explanatory mappings + `precedence_reason` and per-vehicle 6-category panel (*Oil & Filters, Brakes, Tyres, Battery, A/C Service, Belts & Hoses*). Declined-work preview uses `"Demo placeholder; real photos come from the DMS/inspection tool"`. | **Implemented** *(Placeholder Media)* |
+| **(A) Per-Channel Frequency Caps** | Configurable `max_contacts_30d` (default `2`) and `min_gap_days` (default `7`) persisted in `pilot_outcomes.db` (`GET/POST /api/v2/guardrails/frequency-cap`) and enforced across queue, batch scoring, CRM tasks, and `worklist.csv`. | **Implemented** |
+| **(B) Risk Bands & Percentile View** | Exact deck thresholds (`Low <30%`: `42`; `Medium 30–65%`: `8,311`; `High >65%`: `16,647`), plus optional percentile toggle (`Top 20% / Next 30% / Bottom 50%`) on `ChurnIntelligencePage` (*"Recalibrate in pilot"*). Separate binary cutoff (`0.42`) remains in `business_cost_threshold.json`. | **Implemented** |
+| **(C) Zero/Negative Net Value Fallback** | When estimated incremental Net Value `<= 0` for targeted offers (in both Uplift and Rule-Based modes), system retains `reminder`; `Sleeping Dogs` and opted-out customers remain `none`. | **Implemented** |
+| **(D) Synthetic Operational Views, Timing & Sandbox Loop** | Operational KPIs, `-30..+30` Days-to-Due risk curve, `best_contact_window`, Top-10 `Today's Worklist`, `Simulated feedback loop` outcome form (`pilot_outcomes.db`), and CSV worklist run on synthetic data (`"Possibly serviced elsewhere (inferred, Low confidence)"`). | **Implemented** *(Synthetic Only)* |
+| **(E) Role-Based Access Control (RBAC)** | Advisor/Manager demo switcher built in UI (`"Demo roles; real RBAC is roadmap"`); real auth and role permissions remain planned for live pilot. | **Roadmap** |
+| **(E) Live CRM & DMS Sync** | Bidirectional CRM/DMS sync, automated advisor task creation, and real DMS inspection photos remain planned (offline CSV handoff & JSON stub today). | **Roadmap** |
+| **(E) Real SMS / Email Delivery** | Outbound messaging is `mocked: not connected to a provider`; real SMS/email provider gateways remain planned. | **Roadmap** |
+| **(E) Real-Dealership Outcome Capture** | Live RO webhook ingestion (`Recommended Action -> Actual Outcome`) remains planned (sandbox form writes to `pilot_outcomes.db`). | **Roadmap** |
+| **(E) Live CSAT & Complaint KPIs** | Live post-outreach satisfaction & complaint tracking (`Planned pilot metric. Not measured in this submission.`) remains planned. | **Roadmap** |
+| **(F–G) Slide 4/5/6 Alignment & Pilot Sizing** | What-If `% of Order` (`10%` of `$250 = $25`) & `"Slide 4 hypothetical"` (`$0.00 / $14.32 / $10.48`, Advisor Call `$4.48` extension); Overview editable `"Deck illustration"` Slide 5 funnel (`20/60/25/80/$250 -> $6,000` gross RO); Pilot configurable allocation ratio (`90:10 / 80:20 / 75:25 / 50:50`) & single-store-to-pooled rollout path. | **Implemented** |
+
+See [DECK_SYNC.md](DECK_SYNC.md) for the full slide-by-slide synchronization matrix.
 
 ### A. Action selection
 The submitted deck proposed a rule-based signal-to-action selector. The implemented prototype uses T-learner uplift estimates and expected incremental Net-Value optimization (plus Sleeping Dog, opt-out, consent, and `20/day` advisor capacity guardrails) rather than automatic rule-based overrides. An explanatory Signal-to-Action Playbook (`KPIs, Timing & Playbook` and `WhyActionPanel`) surfaces why signals map to recommended outreach (*Price surprise* / *Service delay* → Manager Call; *Repeat cancellations* → One-Tap Rescheduling; *Declined work* → `$25` Discount fallback while inspection photo attachments remain a roadmap placeholder).
@@ -303,11 +305,12 @@ When the estimated net value of an intervention is less than or equal to zero (`
 - **Overview vs. Wallet Gap Definitions:** `Customers with a 180-Day Gap Flag, by Category` measures fixed 180-day `cat_gap_*` feature flags (~90% across categories), whereas `Wallet Gap` measures category-specific service intervals (6–48 months).
 
 ### E. Roadmap items (Planned, Not Implemented)
-- Role-based access control (RBAC) and operational permissions.
-- CRM and advisor worklist/task-routing integration (offline CSV export only today).
-- Outcomes-back capture from real dealerships (`Recommended Action → Actual Customer Outcome → Outcome Recording → Future Evaluation`).
-- Live satisfaction (CSAT) & complaint KPIs and inspection-photo attachments for declined-work re-offers.
-- Contact-timing send-window recommendations from real dealership reminder data.
+Only the following five live production capabilities remain on the Roadmap (synthetic/demo equivalents are implemented in the prototype):
+- Role-based access control (RBAC) and operational permissions (beyond the UI demo role toggle).
+- Live CRM & DMS integration (bidirectional advisor task sync and real DMS inspection photo feeds).
+- Real outbound SMS and email delivery (`mocked: not connected to a provider` today).
+- Live dealership RO outcome capture webhooks (beyond the sandbox `pilot_outcomes.db` form).
+- Live customer satisfaction (CSAT) and post-outreach complaint monitoring (`Pilot metric, not measured`).
 
 - **Pilot Design & Planned Progression (`Pilot Design` page, `GET /api/v2/pilot-design`):** Planning demonstration only (no dealership pilot has been conducted). Using the `33.7%` baseline rate for the primary endpoint (`service completion within 30 days after the due date`), `90:10` unequal allocation, `5%` two-sided significance, and `80%` power, the two-proportion z-test estimates **`22,224`** customers (`20,001` treatment; `2,223` holdout) for `+3 pp` and **`8,117`** customers (`7,305` treatment; `812` holdout) for `+5 pp`. One typical dealership averages **`~5,000` customers** (`25,000 / 5` synthetic stores): at `N = 5,000` (`90:10`), the achievable MDE is **`+6.40 pp`**, whereas detecting `+3 pp` requires **`22,224`** customers (multi-dealership pooling across ~5 stores). Deck slides 5 and 6 are illustrative and differ from prototype figures: slide 5 funnel (20% flagged, 24 extra completions) vs prototype (66.6% high-risk, 1,841 expected won-back); slide 6 '1-dealer pilot' vs single-dealership MDE of about 6.4 pp. Planned progression: **shadow mode → randomised 90:10 test → closed-loop learning using real pilot outcomes**, subject to safeguards and validation.
 

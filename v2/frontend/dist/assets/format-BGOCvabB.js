@@ -1,0 +1,1 @@
+function u(t){return Math.round(t).toLocaleString("en-US")}function a(t,n=2,i=!1){const r=n===0?Math.round(t):Number(t.toFixed(n)),o=Math.abs(r).toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});return r<0?`-$${o}`:r>0&&i?`+$${o}`:`$${o}`}export{a,u as f};

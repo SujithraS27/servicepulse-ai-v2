@@ -326,20 +326,20 @@ export const GovernancePage: React.FC = () => {
           <Badge variant="medium">Architecture &amp; Feedback Design Only</Badge>
         </div>
         <p className="text-xs text-amber-300">
-          The current submission runs offline on synthetic V2 data. Live outcome collection, contact-window automation, CRM writeback, and RBAC are planned for the dealership pilot phase and are not connected today.
+          The current submission runs offline on synthetic V2 data. Only five live production items remain on the Roadmap: (1) real RBAC/auth (demo role toggle is illustrative), (2) live CRM/DMS sync &amp; inspection media, (3) real SMS/email messaging delivery, (4) real dealership RO outcome capture, and (5) live CSAT &amp; complaint KPIs.
         </p>
 
         {/* Planned Outcome Feedback Loop */}
         <div className="rounded-lg border border-navy-700/70 bg-navy-950/75 p-3.5 space-y-2">
           <div className="text-xs font-semibold text-cyan-300">
-            Planned Closed-Loop Outcome Feedback Path (Planned, Not Implemented)
+            Planned Closed-Loop Outcome Feedback Path (Sandbox Demo Built · Live RO Capture Is Roadmap)
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-4 text-xs">
             {[
-              { step: "1. Recommended Action", detail: "Consent- & capacity-gated CSV worklist exported to advisor workflow (Implemented today as read-only CSV)." },
-              { step: "2. Actual Customer Outcome", detail: "Planned: Capture real booking, completion, no-show, or opt-out response after outreach." },
-              { step: "3. Outcome Recording", detail: "Planned: Append immutable propensity + matured outcome logs to an isolated pilot outcome store." },
-              { step: "4. Future Evaluation", detail: "Planned: Offline IPW/DR evaluation & champion-challenger promotion gates before any model update." },
+              { step: "1. Recommended Action", detail: "Consent-, frequency- & capacity-gated CSV worklist exported to advisor workflow (Implemented as CSV)." },
+              { step: "2. Actual Customer Outcome", detail: "Roadmap: Capture live dealership booking, completion, no-show, or opt-out events (sandbox form available in Phase A)." },
+              { step: "3. Outcome Recording", detail: "Roadmap: Stream immutable propensity + live outcome webhooks (sandbox writes to pilot_outcomes.db)." },
+              { step: "4. Future Evaluation", detail: "Implemented on synthetic data: Offline IPW/DR evaluation & promotion gates before any challenger update." },
             ].map((item) => (
               <div key={item.step} className="rounded border border-navy-700/60 bg-navy-900/70 p-2.5 space-y-1">
                 <div className="font-semibold text-slate-100">{item.step}</div>
@@ -351,15 +351,15 @@ export const GovernancePage: React.FC = () => {
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-xs">
           <div className="rounded-lg border border-navy-700/70 bg-navy-950/60 p-3 space-y-1">
-            <div className="font-semibold text-slate-100">Planned Contact-Timing Window Optimization</div>
+            <div className="font-semibold text-slate-100">Roadmap: Live SMS/Email &amp; Live CSAT / Complaints</div>
             <p className="text-slate-300">
-              Combines days-to-due skip risk with customer response-lag history (<span className="font-mono">mean_response_delay_days</span> diagnostic available today) to schedule outreach timing during live pilot rather than fixed 14-day windows.
+              Outbound SMS/email delivery (<span className="font-mono">mocked: not connected to a provider</span>) and live post-outreach CSAT / complaint telemetry (<span className="font-mono">Pilot metric, not measured</span>) remain Roadmap items; synthetic days-to-due timing curves and per-channel frequency caps work today.
             </p>
           </div>
           <div className="rounded-lg border border-navy-700/70 bg-navy-950/60 p-3 space-y-1">
-            <div className="font-semibold text-slate-100">Planned RBAC, Inspection Media &amp; Live CRM Sync</div>
+            <div className="font-semibold text-slate-100">Roadmap: RBAC &amp; Live CRM / DMS Sync</div>
             <p className="text-slate-300">
-              Role-based advisor vs. manager permissions, DMS inspection photo attachments for declined-work re-offers, and automated CRM task creation remain planned pilot integrations (CSV worklist handoff only today).
+              Production role-based access control (beyond the Advisor/Manager demo switcher), live CRM/DMS sync, and real DMS inspection photo feeds remain Roadmap integrations (offline CSV handoff only today).
             </p>
           </div>
         </div>
