@@ -487,3 +487,10 @@ def test_demo_declined_customer_id_has_declined_card_and_photo():
         assert any(dj.inspection_photo_url for dj in prof.declined_jobs)
     finally:
         db.close()
+
+
+def test_churn_intelligence_model_driver_note():
+    from pathlib import Path
+
+    src = Path("v2/frontend/src/pages/ChurnIntelligencePage.tsx").read_text(encoding="utf-8")
+    assert "Warranty status dominates in this synthetic data; wallet and experience features mainly drive the action choice." in src
