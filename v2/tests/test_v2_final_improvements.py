@@ -226,3 +226,15 @@ def test_per_vehicle_six_categories_wallet_panel_matches_logic():
                 assert w.confidence_label == "Low"
     finally:
         db.close()
+
+
+def test_simulator_supports_percentage_discount():
+    from v2.backend.schemas import SimulatorRequest
+    from v2.backend.services.analytics_service import run_what_if_simulation
+
+    flat = run_what_if_simulation(SimulatorRequest(customer_id=1, action="discount", discount_mode="flat", discount_cost=25.0))
+    pct = run_what_if_simulation(SimulatorRequest(customer_id=1, action="discount", discount_mode="percent", discount_pct=10.0, order_value=250.0))
+    assert flat is not None and pct is not None
+    assert flat["selected_result"]["discount_cost"] == 25.0
+    assert pct["selected_result"]["discount_cost"] == 25.0
+    assert flat["selected_result"]["expected_net_incremental_value"] == pct["selected_result"]["expected_net_incremental_value"]

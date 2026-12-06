@@ -32,7 +32,10 @@ export const SimulatorPage: React.FC = () => {
   const [candidates, setCandidates] = useState<CustomerListItem[]>([]);
   const [customerId, setCustomerId] = useState<number>(1);
   const [action, setAction] = useState<string>("proof_flex_slot");
+  const [discountMode, setDiscountMode] = useState<"flat" | "percent">("flat");
   const [discountCost, setDiscountCost] = useState<number>(25);
+  const [discountPct, setDiscountPct] = useState<number>(10);
+  const [orderValue, setOrderValue] = useState<number>(250);
   const [attendRate, setAttendRate] = useState<number>(0.8);
   const [margin, setMargin] = useState<number>(120);
   const [isDeckPreset, setIsDeckPreset] = useState<boolean>(false);
@@ -40,8 +43,15 @@ export const SimulatorPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const effectiveDiscountCost =
+    discountMode === "percent" ? Number(((discountPct / 100) * orderValue).toFixed(2)) : discountCost;
+
   const buildDeckExampleResponse = (): SimulatorResponse => {
     const pRem = 0.35;
+    const discLabel =
+      discountMode === "percent"
+        ? `${discountPct}% Discount ($${effectiveDiscountCost.toFixed(0)} on $${orderValue.toFixed(0)})`
+        : `Discount ($${effectiveDiscountCost.toFixed(0)})`;
     const arms: { action: string; display_action: string; p: number; dCost: number; cCost: number; note: string }[] = [
       {
         action: "reminder",
@@ -61,19 +71,19 @@ export const SimulatorPage: React.FC = () => {
       },
       {
         action: "discount",
-        display_action: `Discount ($${discountCost})`,
+        display_action: discLabel,
         p: 0.58,
-        dCost: discountCost,
+        dCost: effectiveDiscountCost,
         cCost: 0,
         note: "Illustrative slide-4 scenario (P(book)=58%, illustrative booking probabilities from deck slide 4)",
       },
       {
         action: "advisor_call",
-        display_action: "Advisor Call (Extra Illustrative)",
+        display_action: "Advisor Call (prototype extension, not in deck)",
         p: 0.48,
         dCost: 0,
         cCost: 8,
-        note: "Extra illustrative value (not on deck slide 4; P(book)=48%)",
+        note: "Prototype extension, not in deck (extra illustrative booking probability 48%)",
       },
     ];
     const all_actions: SimActionComparison[] = arms.map((arm) => {
@@ -97,7 +107,7 @@ export const SimulatorPage: React.FC = () => {
     );
     return {
       customer_id: 0,
-      customer_name: "Slide 4 Hypothetical (Risk 72% · Declined Front Brakes · Price-Sensitive)",
+      customer_name: "Slide 4 hypothetical (Risk 72% High · Declined Front Brakes at 30,000 km · Price-Sensitive)",
       selected_action: best.action,
       selected_result: best,
       all_actions,
@@ -127,7 +137,10 @@ export const SimulatorPage: React.FC = () => {
       .post<SimulatorResponse>("/simulator/what-if", {
         customer_id: customerId,
         action,
-        discount_cost: action === "discount" ? discountCost : undefined,
+        discount_mode: discountMode,
+        discount_cost: discountMode === "flat" && action === "discount" ? discountCost : undefined,
+        discount_pct: discountMode === "percent" && action === "discount" ? discountPct : undefined,
+        order_value: orderValue,
         attend_rate: attendRate,
         service_margin: margin,
       })
@@ -138,7 +151,10 @@ export const SimulatorPage: React.FC = () => {
 
   useEffect(() => {
     if (isDeckPreset || customerId > 0) runSim();
-  }, [isDeckPreset, customerId, action, discountCost, attendRate, margin]);
+  }, [isDeckPreset, customerId, action, discountMode, discountCost, discountPct, orderValue, attendRate, margin]);
+
+  const deckDiscArm = res?.all_actions.find((a) => a.action === "discount");
+  const deckProofArm = res?.all_actions.find((a) => a.action === "proof_flex_slot");
 
   return (
     <div className="space-y-6">
@@ -154,6 +170,9 @@ export const SimulatorPage: React.FC = () => {
           onClick={() => {
             setIsDeckPreset(true);
             setAction("proof_flex_slot");
+            setDiscountMode("percent");
+            setDiscountPct(10);
+            setOrderValue(250);
             setDiscountCost(25);
             setAttendRate(0.8);
             setMargin(120);
@@ -164,18 +183,19 @@ export const SimulatorPage: React.FC = () => {
               : "border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20"
           }`}
         >
-          Deck example (illustrative)
+          Slide 4 hypothetical
         </button>
       </div>
 
-      <Card className="p-5">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
+      <Card className="p-5 space-y-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
           <div>
             <label className="block text-xs text-slate-400 mb-1">Customer</label>
             <select
               value={customerId}
               onChange={(e) => {
                 setIsDeckPreset(false);
+                setDiscountMode("flat");
                 setDiscountCost(25);
                 setCustomerId(Number(e.target.value));
               }}
@@ -202,19 +222,60 @@ export const SimulatorPage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">
-              Discount Amount ($){isDeckPreset ? " · $25 discount" : ""}
-            </label>
-            <input
-              type="number"
-              min={0}
-              max={200}
-              value={discountCost}
+            <label className="block text-xs text-slate-400 mb-1">Discount Type</label>
+            <select
+              value={discountMode}
               disabled={!isDeckPreset && action !== "discount"}
-              onChange={(e) => setDiscountCost(Number(e.target.value))}
+              onChange={(e) => setDiscountMode(e.target.value === "percent" ? "percent" : "flat")}
               className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-sm text-slate-100 disabled:opacity-40"
-            />
+            >
+              <option value="flat">Flat ($25 default)</option>
+              <option value="percent">% of Order ($250 base)</option>
+            </select>
           </div>
+          {discountMode === "percent" ? (
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">
+                Discount % (= ${effectiveDiscountCost.toFixed(0)} on ${orderValue})
+              </label>
+              <div className="flex gap-1.5">
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={discountPct}
+                  disabled={!isDeckPreset && action !== "discount"}
+                  onChange={(e) => setDiscountPct(Number(e.target.value))}
+                  className="w-1/2 rounded-lg border border-navy-600 bg-navy-950 px-2 py-2 text-sm text-slate-100 disabled:opacity-40"
+                />
+                <input
+                  type="number"
+                  min={50}
+                  max={2000}
+                  value={orderValue}
+                  disabled={!isDeckPreset && action !== "discount"}
+                  onChange={(e) => setOrderValue(Number(e.target.value))}
+                  title="Repair Order Value ($)"
+                  className="w-1/2 rounded-lg border border-navy-600 bg-navy-950 px-2 py-2 text-sm text-slate-100 disabled:opacity-40"
+                />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">
+                Discount Amount ($){isDeckPreset ? " · $25 discount" : ""}
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={200}
+                value={discountCost}
+                disabled={!isDeckPreset && action !== "discount"}
+                onChange={(e) => setDiscountCost(Number(e.target.value))}
+                className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-sm text-slate-100 disabled:opacity-40"
+              />
+            </div>
+          )}
           <div>
             <label className="block text-xs text-slate-400 mb-1">Expected Attendance ({(attendRate * 100).toFixed(0)}%)</label>
             <input
@@ -256,10 +317,15 @@ export const SimulatorPage: React.FC = () => {
               <Badge variant="cyan">{res.simulated_label}</Badge>
             </div>
             <p className="mt-2 font-mono text-xs text-slate-400">Formula: {res.formula}</p>
-            {isDeckPreset && (
-              <p className="mt-1.5 text-xs text-amber-200/90">
-                Using illustrative booking probabilities from deck slide 4 (Reminder 35%, Proof+Slot 52%, Discount 58%) plus Advisor Call (48%, extra illustrative value); adjust Margin, $25 discount, and Attendance above to recompute net value live. Deck scenario is illustrative; model evidence for this arm is not yet distinguishable from zero.
-              </p>
+            {isDeckPreset && deckDiscArm && deckProofArm && (
+              <div className="mt-2 rounded border border-amber-500/40 bg-amber-950/25 p-2.5 text-xs text-amber-100 space-y-1">
+                <p className="font-semibold text-teal-300">
+                  Slide 4 Conclusion: Discount books the most ({(deckDiscArm.p_book_action * 100).toFixed(0)}% vs. {(deckProofArm.p_book_action * 100).toFixed(0)}%), but {deckProofArm.expected_net_incremental_value >= deckDiscArm.expected_net_incremental_value ? "Proof + Flexible Slot wins on net value" : "current inputs favor Discount"} ({fmtUsd(deckProofArm.expected_net_incremental_value)} vs. {fmtUsd(deckDiscArm.expected_net_incremental_value)}).
+                </p>
+                <p className="text-amber-200/90">
+                  Using illustrative booking probabilities from deck slide 4 (Reminder 35%, Proof+Slot 52%, {discountMode === "percent" ? `${discountPct}% discount ($${effectiveDiscountCost.toFixed(0)} on $${orderValue})` : `$${discountCost} discount`} 58%) plus Advisor Call (48% — prototype extension, not in deck). Deck scenario is illustrative; model evidence for Proof + Flexible Slot is not yet distinguishable from zero.
+                </p>
+              </div>
             )}
           </Card>
 

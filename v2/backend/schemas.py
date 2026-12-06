@@ -158,7 +158,10 @@ class PredictResponse(BaseModel):
 class SimulatorRequest(BaseModel):
     customer_id: int
     action: str = Field(pattern="^(reminder|proof_flex_slot|discount|advisor_call)$")
+    discount_mode: str = Field(default="flat", pattern="^(flat|percent)$")
     discount_cost: Optional[float] = Field(default=None, ge=0.0, le=500.0)
+    discount_pct: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    order_value: float = Field(default=250.0, ge=10.0, le=5000.0)
     attend_rate: float = Field(default=0.80, ge=0.05, le=1.0)
     service_margin: float = Field(default=120.0, ge=10.0, le=2000.0)
 

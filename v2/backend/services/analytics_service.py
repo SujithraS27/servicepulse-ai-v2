@@ -447,6 +447,11 @@ def run_what_if_simulation(req: SimulatorRequest) -> Optional[Dict[str, Any]]:
         return None
     r = store.df.iloc[idx]
     p_b_map = {a: float(r[f"p_book_{a}"]) for a in ACTIONS}
+    effective_discount = (
+        round((float(req.discount_pct) / 100.0) * float(req.order_value), 2)
+        if (req.discount_mode == "percent" and req.discount_pct is not None)
+        else req.discount_cost
+    )
     _, comps = evaluate_customer_actions(
         p_b_map,
         bool((r.get("sms_consent") or 0) == 1),
@@ -456,7 +461,7 @@ def run_what_if_simulation(req: SimulatorRequest) -> Optional[Dict[str, Any]]:
         is_sleeping_dog=(str(r["segment"]) == "Sleeping Dogs"),
         attend_rate=req.attend_rate,
         service_margin=req.service_margin,
-        discount_override=req.discount_cost,
+        discount_override=effective_discount,
     )
     selected = next(c for c in comps if c["action"] == req.action)
     return {
