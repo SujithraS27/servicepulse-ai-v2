@@ -23,6 +23,8 @@ interface RecommendationsData {
     recommended_action: string;
     display_action: string;
     eligible: boolean;
+    eligibility_reason?: string;
+    frequency_cap_blocked?: boolean;
     consent_summary: string;
     p_book_action: number;
     p_book_reminder: number;
@@ -218,7 +220,10 @@ export const RecommendationsPage: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-3 py-2.5">
-                    <Badge variant="teal">{r.display_action}</Badge>
+                    <Badge variant={r.frequency_cap_blocked ? "high" : "teal"}>{r.display_action}</Badge>
+                    {r.eligibility_reason && r.eligibility_reason.includes("Frequency cap reached") && (
+                      <div className="mt-1 text-[10px] text-rose-300">{r.eligibility_reason}</div>
+                    )}
                   </td>
                   <td className="px-3 py-2.5 text-slate-300">{r.consent_summary}</td>
                   <td className="px-3 py-2.5 text-right font-mono text-slate-200">{(r.p_book_action * 100).toFixed(1)}%</td>

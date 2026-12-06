@@ -344,9 +344,22 @@ def get_recommendations_queue(
     segment: Optional[str] = None,
     page: int = 1,
     page_size: int = 15,
+    max_contacts_30d: Optional[int] = None,
+    min_gap_days: Optional[int] = None,
+    outcomes_db_path=None,
 ) -> Dict[str, Any]:
+    from v2.backend.services.frequency_cap_service import (
+        get_effective_action_with_frequency_cap,
+        get_frequency_cap_settings,
+        load_recent_channel_contacts,
+    )
+
     store = get_customer_store()
     df = store.df
+    cap_cfg = get_frequency_cap_settings(outcomes_db_path)
+    eff_max = cap_cfg["max_contacts_30d"] if max_contacts_30d is None else int(max_contacts_30d)
+    eff_gap = cap_cfg["min_gap_days"] if min_gap_days is None else int(min_gap_days)
+    events_map = load_recent_channel_contacts(outcomes_db_path)
 
     action_summary = []
     for act in ACTIONS:
@@ -379,7 +392,19 @@ def get_recommendations_queue(
         is_sd = str(r["segment"]) == "Sleeping Dogs"
         _, comps = evaluate_customer_actions(p_b_map, sms_c, email_c, call_c, opt_o, is_sleeping_dog=is_sd)
         comp = next((c for c in comps if c["action"] == act), comps[0])
-        exp_contrib = round(comp["p_book_action"] * DEFAULT_ATTEND_RATE * (DEFAULT_SERVICE_MARGIN - comp["discount_cost"]), 2) if act != "none" else round(float(r["p_book_none"]) * DEFAULT_ATTEND_RATE * DEFAULT_SERVICE_MARGIN, 2)
+
+        eff_act, _, cap_reason = get_effective_action_with_frequency_cap(
+            r, events_map, max_contacts_30d=eff_max, min_gap_days=eff_gap
+        )
+        display_act = ACTION_DISPLAY_NAMES[eff_act]
+        eligible_flag = (bool(comp["eligible"]) and eff_act != "none" and cap_reason is None)
+        elig_reason = cap_reason if cap_reason is not None else (
+            ("Blocked: opted out" if opt_o else "Suppressed: predicted Sleeping Dog")
+            if eff_act == "none"
+            else str(comp["eligibility_reason"])
+        )
+
+        exp_contrib = round(comp["p_book_action"] * DEFAULT_ATTEND_RATE * (DEFAULT_SERVICE_MARGIN - comp["discount_cost"]), 2) if eff_act != "none" else round(float(r["p_book_none"]) * DEFAULT_ATTEND_RATE * DEFAULT_SERVICE_MARGIN, 2)
         items.append({
             "customer_id": int(r["customer_id"]),
             "vehicle_id": int(r["vehicle_id"]),
@@ -388,9 +413,11 @@ def get_recommendations_queue(
             "churn_probability": float(r["churn_prob"]),
             "risk_category": str(r["risk_category"]),
             "segment": str(r["segment"]),
-            "recommended_action": act,
-            "display_action": ACTION_DISPLAY_NAMES[act],
-            "eligible": bool(comp["eligible"]) if act != "none" else False,
+            "recommended_action": eff_act,
+            "display_action": display_act,
+            "eligible": eligible_flag,
+            "eligibility_reason": elig_reason,
+            "frequency_cap_blocked": cap_reason is not None,
             "consent_summary": ", ".join([k for k, v in [("SMS", sms_c), ("Email", email_c), ("Call", call_c)] if v]) or "None",
             "p_book_action": float(comp["p_book_action"]),
             "p_book_reminder": float(comp["p_book_reminder"]),
@@ -399,11 +426,12 @@ def get_recommendations_queue(
             "expected_contribution": exp_contrib,
             "contact_cost": float(comp["contact_cost"]),
             "discount_cost": float(comp["discount_cost"]),
-            "estimated_incremental_net_value": float(r["estimated_incremental_net_value"]),
+            "estimated_incremental_net_value": 0.0 if cap_reason is not None else float(r["estimated_incremental_net_value"]),
         })
 
     return {
         "action_summary": action_summary,
+        "frequency_cap_settings": {"max_contacts_30d": eff_max, "min_gap_days": eff_gap},
         "total": total,
         "page": page,
         "page_size": page_size,

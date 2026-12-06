@@ -9,6 +9,7 @@ from fastapi.responses import PlainTextResponse, Response
 
 from v2.backend.schemas import (
     BatchScoreRequest,
+    FrequencyCapRequest,
     OutcomeRecordRequest,
     SimulatorRequest,
     SimulatorResponse,
@@ -59,6 +60,8 @@ def winback_recommendations(
     segment: Optional[str] = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=15, ge=1, le=100),
+    max_contacts_30d: Optional[int] = Query(default=None, ge=0, le=50),
+    min_gap_days: Optional[int] = Query(default=None, ge=0, le=90),
 ) -> Dict[str, Any]:
     return get_recommendations_queue(
         action=action,
@@ -66,6 +69,8 @@ def winback_recommendations(
         segment=segment,
         page=page,
         page_size=page_size,
+        max_contacts_30d=max_contacts_30d,
+        min_gap_days=min_gap_days,
     )
 
 
@@ -74,12 +79,16 @@ def winback_worklist_csv(
     action: Optional[str] = Query(default=None),
     risk_category: Optional[str] = None,
     segment: Optional[str] = None,
+    max_contacts_30d: Optional[int] = Query(default=None, ge=0, le=50),
+    min_gap_days: Optional[int] = Query(default=None, ge=0, le=90),
 ) -> PlainTextResponse:
     """Additive CSV worklist export preserving all consent, eligibility, Sleeping Dog, and capacity gates."""
     csv_text = get_recommendations_worklist_csv(
         action=action,
         risk_category=risk_category,
         segment=segment,
+        max_contacts_30d=max_contacts_30d,
+        min_gap_days=min_gap_days,
     )
     return PlainTextResponse(
         content=csv_text,
@@ -108,6 +117,10 @@ from v2.backend.services.integrations_service import (
     list_worklist_tasks,
     record_outcome_and_evaluate,
     score_batch,
+)
+from v2.backend.services.frequency_cap_service import (
+    get_frequency_cap_settings,
+    update_frequency_cap_settings,
 )
 
 
@@ -229,6 +242,23 @@ def score_batch_endpoint(payload: BatchScoreRequest) -> Dict[str, Any]:
         due_within_days=payload.due_within_days,
         reference_date=payload.reference_date,
         limit=payload.limit,
+        max_contacts_30d=payload.max_contacts_30d,
+        min_gap_days=payload.min_gap_days,
+    )
+
+
+@router.get("/guardrails/frequency-cap")
+def get_frequency_cap_endpoint() -> Dict[str, int]:
+    """Read configurable per-channel 30-day & min-gap frequency cap settings."""
+    return get_frequency_cap_settings()
+
+
+@router.post("/guardrails/frequency-cap")
+def update_frequency_cap_endpoint(payload: FrequencyCapRequest) -> Dict[str, int]:
+    """Persist configurable per-channel 30-day & min-gap frequency cap settings."""
+    return update_frequency_cap_settings(
+        max_contacts_30d=payload.max_contacts_30d,
+        min_gap_days=payload.min_gap_days,
     )
 
 
@@ -240,6 +270,8 @@ def worklist_tasks_endpoint(
     assigned_role: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
+    max_contacts_30d: Optional[int] = Query(default=None, ge=0, le=50),
+    min_gap_days: Optional[int] = Query(default=None, ge=0, le=90),
 ) -> Dict[str, Any]:
     """CRM-style task objects respecting canonical consent, Sleeping Dog, and capacity guardrails."""
     return list_worklist_tasks(
@@ -249,6 +281,8 @@ def worklist_tasks_endpoint(
         assigned_role=assigned_role,
         page=page,
         page_size=page_size,
+        max_contacts_30d=max_contacts_30d,
+        min_gap_days=min_gap_days,
     )
 
 

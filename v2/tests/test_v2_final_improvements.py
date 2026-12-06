@@ -11,6 +11,11 @@ from v2.backend.services.analytics_service import (
     get_wallet_gap_summary,
 )
 from v2.backend.services.customer_service import get_customer_store
+from v2.backend.services.frequency_cap_service import (
+    get_frequency_cap_settings,
+    record_channel_contact,
+    update_frequency_cap_settings,
+)
 from v2.backend.services.integrations_service import (
     list_worklist_tasks,
     record_outcome_and_evaluate,
@@ -162,3 +167,47 @@ def test_contact_timing_risk_curve_and_likely_elsewhere_playbook():
     assert pb["total_tagged"] > 0
     assert pb["items"][0]["playbook_action"] == "proof_flex_slot"
     assert "not an accusation" in pb["items"][0]["evidence"]
+
+
+def test_frequency_cap_enforces_30d_max_and_min_gap_per_channel(tmp_path):
+    import csv
+    import io
+    import pandas as pd
+    from v2.backend.services.worklist_service import get_recommendations_worklist_csv
+
+    store = get_customer_store()
+    # Pick top eligible customer with proof_flex_slot / discount and both SMS/Email or single digital channel
+    q0 = get_recommendations_queue(action="proof_flex_slot", page=1, page_size=5)
+    assert len(q0["items"]) >= 2
+    cid_max = q0["items"][0]["customer_id"]
+    cid_gap = q0["items"][1]["customer_id"]
+    row_max = store.df.iloc[store.by_cid[cid_max]]
+    row_gap = store.df.iloc[store.by_cid[cid_gap]]
+    obs_max = pd.to_datetime(row_max["observation_date"])
+    obs_gap = pd.to_datetime(row_gap["observation_date"])
+
+    cap_db = tmp_path / "freq_caps.db"
+    cfg = update_frequency_cap_settings(max_contacts_30d=2, min_gap_days=7, db_path=cap_db)
+    assert cfg == {"max_contacts_30d": 2, "min_gap_days": 7}
+    assert get_frequency_cap_settings(cap_db) == {"max_contacts_30d": 2, "min_gap_days": 7}
+
+    # Customer 1: 2 contacts within 30d (>=10d ago so min_gap passes, 30d max fails) on all consented channels
+    for ch in ("sms", "email", "call"):
+        record_channel_contact(customer_id=cid_max, channel=ch, contact_ts=(obs_max - pd.Timedelta(days=12)).isoformat(), db_path=cap_db)
+        record_channel_contact(customer_id=cid_max, channel=ch, contact_ts=(obs_max - pd.Timedelta(days=20)).isoformat(), db_path=cap_db)
+
+    # Customer 2: 1 contact 3 days ago (< min_gap_days=7) on all consented channels
+    for ch in ("sms", "email", "call"):
+        record_channel_contact(customer_id=cid_gap, channel=ch, contact_ts=(obs_gap - pd.Timedelta(days=3)).isoformat(), db_path=cap_db)
+
+    batch = score_batch(customer_ids=[cid_max, cid_gap], outcomes_db_path=cap_db)
+    by_cid = {it["customer_id"]: it for it in batch["items"]}
+    assert by_cid[cid_max]["best_action"] == "none"
+    assert "Frequency cap reached" in by_cid[cid_max]["reason"]
+    assert by_cid[cid_gap]["best_action"] == "none"
+    assert "Frequency cap reached" in by_cid[cid_gap]["reason"]
+
+    csv_txt = get_recommendations_worklist_csv(outcomes_db_path=cap_db)
+    csv_cids = {int(r["customer_id"]) for r in csv.DictReader(io.StringIO(csv_txt))}
+    assert cid_max not in csv_cids
+    assert cid_gap not in csv_cids

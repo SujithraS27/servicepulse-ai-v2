@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, ShieldCheck, Upload } from "lucide-react";
 import { api } from "../api/client";
 import { Badge, Card } from "../components/ui";
@@ -38,6 +38,34 @@ export const GovernancePage: React.FC = () => {
   const [result, setResult] = useState<ReplayResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [maxContacts30d, setMaxContacts30d] = useState(2);
+  const [minGapDays, setMinGapDays] = useState(7);
+  const [capSavedNote, setCapSavedNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .get<{ max_contacts_30d: number; min_gap_days: number }>("/guardrails/frequency-cap")
+      .then((c) => {
+        setMaxContacts30d(c.max_contacts_30d);
+        setMinGapDays(c.min_gap_days);
+      })
+      .catch(() => {});
+  }, []);
+
+  const saveFrequencyCaps = () => {
+    setCapSavedNote(null);
+    api
+      .post<{ max_contacts_30d: number; min_gap_days: number }>("/guardrails/frequency-cap", {
+        max_contacts_30d: maxContacts30d,
+        min_gap_days: minGapDays,
+      })
+      .then((c) => {
+        setMaxContacts30d(c.max_contacts_30d);
+        setMinGapDays(c.min_gap_days);
+        setCapSavedNote(`Saved active per-channel caps: max ${c.max_contacts_30d} / 30d, min gap ${c.min_gap_days}d.`);
+      })
+      .catch((e) => setCapSavedNote(e instanceof Error ? e.message : "Failed to save frequency cap settings."));
+  };
 
   const loadSample = async () => {
     setError(null);
@@ -243,6 +271,53 @@ export const GovernancePage: React.FC = () => {
           </div>
         </Card>
       </div>
+
+      {/* Configurable Frequency Cap Settings (A1) */}
+      <Card className="p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-100">Configurable Channel Frequency Caps (A1 Guardrail)</h2>
+            <p className="text-xs text-slate-400">
+              Enforced per channel across Win-Back Recommendations, Batch Scoring, CRM Tasks, and CSV Worklist Export. Customers breaching either cap are suppressed with reason &ldquo;Frequency cap reached&rdquo;.
+            </p>
+          </div>
+          <Badge variant="cyan">Per-Channel Guardrail</Badge>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs items-end">
+          <label className="space-y-1">
+            <span className="block text-slate-400">Max Contacts / Customer / 30 Days (per channel)</span>
+            <input
+              type="number"
+              min={0}
+              max={50}
+              value={maxContacts30d}
+              onChange={(e) => setMaxContacts30d(Number(e.target.value))}
+              className="w-full rounded border border-navy-600 bg-navy-950 px-2.5 py-1.5 font-mono text-slate-100"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="block text-slate-400">Minimum Gap Between Contacts (days, per channel)</span>
+            <input
+              type="number"
+              min={0}
+              max={90}
+              value={minGapDays}
+              onChange={(e) => setMinGapDays(Number(e.target.value))}
+              className="w-full rounded border border-navy-600 bg-navy-950 px-2.5 py-1.5 font-mono text-slate-100"
+            />
+          </label>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={saveFrequencyCaps}
+              className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 font-medium text-cyan-200 hover:bg-cyan-500/25"
+            >
+              Apply Frequency Caps
+            </button>
+          </div>
+        </div>
+        {capSavedNote && <p className="text-xs text-teal-300">{capSavedNote}</p>}
+      </Card>
 
       {/* Pilot-Phase Roadmap */}
       <Card className="p-5 space-y-4">

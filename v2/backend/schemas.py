@@ -184,6 +184,7 @@ class SimulatorResponse(BaseModel):
     selected_result: SimulatorActionComparison
     all_actions: List[SimulatorActionComparison]
     formula: str = "P(book|a) * attend * (margin - discount_cost) - P(book|reminder) * attend * margin - extra_contact_cost"
+    simulated_label: str = "Simulated what-if estimate (not causal real-world proof)"
 
 
 class BatchScoreRequest(BaseModel):
@@ -191,11 +192,17 @@ class BatchScoreRequest(BaseModel):
     due_within_days: Optional[int] = Field(default=None, ge=0, le=365)
     reference_date: Optional[str] = None
     limit: int = Field(default=100, ge=1, le=2000)
+    max_contacts_30d: Optional[int] = Field(default=None, ge=0, le=50)
+    min_gap_days: Optional[int] = Field(default=None, ge=0, le=90)
+
+
+class FrequencyCapRequest(BaseModel):
+    max_contacts_30d: int = Field(default=2, ge=0, le=50)
+    min_gap_days: int = Field(default=7, ge=0, le=90)
 
 
 class OutcomeRecordRequest(BaseModel):
     customer_id: int = Field(ge=1)
     action: str = Field(pattern="^(none|reminder|proof_flex_slot|discount|advisor_call)$")
-    outcome: str = Field(pattern="^(booked|completed|redeemed|no_response)$")
+    outcome: str = Field(pattern="^(booked|completed|redeemed|no_response|no_show|opted_out)$")
     ts: str = Field(min_length=4, max_length=64)
-    simulated_label: str = "Simulated what-if estimate (not causal real-world proof)"

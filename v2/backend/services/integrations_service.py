@@ -11,6 +11,11 @@ import pandas as pd
 
 from v2.backend.config import DEFAULT_SERVICE_MARGIN, OUTCOMES_DB_PATH
 from v2.backend.services.customer_service import get_customer_store
+from v2.backend.services.frequency_cap_service import (
+    get_effective_action_with_frequency_cap,
+    get_frequency_cap_settings,
+    load_recent_channel_contacts,
+)
 from v2.backend.services.model_service import ACTION_DISPLAY_NAMES
 from v2.backend.services.worklist_service import iter_eligible_worklist_rows
 from v2.closed_loop.evaluator import evaluate_monthly_holdout
@@ -26,11 +31,18 @@ def score_batch(
     due_within_days: Optional[int] = None,
     reference_date: Optional[str] = None,
     limit: int = 100,
+    max_contacts_30d: Optional[int] = None,
+    min_gap_days: Optional[int] = None,
+    outcomes_db_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Return batch risk, segment, best action, net value, and contact window for requested customers."""
     store = get_customer_store()
     df = store.df
     ref_str = reference_date or str(pd.to_datetime(df["observation_date"]).max().date())
+    cap_cfg = get_frequency_cap_settings(outcomes_db_path)
+    eff_max = cap_cfg["max_contacts_30d"] if max_contacts_30d is None else int(max_contacts_30d)
+    eff_gap = cap_cfg["min_gap_days"] if min_gap_days is None else int(min_gap_days)
+    events_map = load_recent_channel_contacts(outcomes_db_path)
 
     if customer_ids:
         wanted = set(int(c) for c in customer_ids)
@@ -45,24 +57,29 @@ def score_batch(
     else:
         sub = df.sort_values("estimated_incremental_net_value", ascending=False).head(limit)
 
-    items = [
-        {
+    items = []
+    for _, r in sub.iterrows():
+        eff_act, _, cap_reason = get_effective_action_with_frequency_cap(
+            r, events_map, max_contacts_30d=eff_max, min_gap_days=eff_gap
+        )
+        items.append({
             "customer_id": int(r["customer_id"]),
             "due_date": str(r["due_date"])[:10],
             "risk_probability": round(float(r["churn_prob"]), 4),
             "risk_category": str(r["risk_category"]),
             "segment": str(r["segment"]),
-            "best_action": str(r["recommended_action"]),
-            "display_action": ACTION_DISPLAY_NAMES.get(str(r["recommended_action"]), str(r["recommended_action"])),
-            "net_value": round(float(r["estimated_incremental_net_value"]), 2),
+            "best_action": eff_act,
+            "display_action": ACTION_DISPLAY_NAMES.get(eff_act, eff_act),
+            "net_value": 0.0 if cap_reason is not None else round(float(r["estimated_incremental_net_value"]), 2),
+            "reason": cap_reason if cap_reason is not None else "Eligible under policy & frequency cap rules",
+            "frequency_cap_blocked": cap_reason is not None,
             "best_contact_window": str(r["best_contact_window"]),
             "simulated_label": "Simulated estimate (synthetic V2 model)",
-        }
-        for _, r in sub.iterrows()
-    ]
+        })
     return {
         "count": len(items),
         "reference_date": ref_str,
+        "frequency_cap_settings": {"max_contacts_30d": eff_max, "min_gap_days": eff_gap},
         "provider_status": PROVIDER_MOCK_LABEL,
         "simulated_label": "Synthetic V2 batch scoring; SMS/email sending is mocked: not connected to a provider.",
         "items": items,
@@ -77,9 +94,19 @@ def list_worklist_tasks(
     assigned_role: Optional[str] = None,
     page: int = 1,
     page_size: int = 25,
+    max_contacts_30d: Optional[int] = None,
+    min_gap_days: Optional[int] = None,
+    outcomes_db_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Return CRM-style task objects built directly from canonical eligible worklist rows."""
-    eligible_rows = iter_eligible_worklist_rows(action=action, risk_category=risk_category, segment=segment)
+    eligible_rows = iter_eligible_worklist_rows(
+        action=action,
+        risk_category=risk_category,
+        segment=segment,
+        max_contacts_30d=max_contacts_30d,
+        min_gap_days=min_gap_days,
+        outcomes_db_path=outcomes_db_path,
+    )
     tasks: List[Dict[str, Any]] = []
     role_filter = assigned_role.strip().lower() if assigned_role and assigned_role.strip().lower() != "all" else None
 

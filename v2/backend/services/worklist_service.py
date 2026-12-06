@@ -22,6 +22,11 @@ from v2.backend.services.customer_service import (
     CATEGORY_LABELS,
     get_customer_store,
 )
+from v2.backend.services.frequency_cap_service import (
+    get_effective_action_with_frequency_cap,
+    get_frequency_cap_settings,
+    load_recent_channel_contacts,
+)
 from v2.backend.services.model_service import evaluate_customer_actions
 from v2.config import ACTIONS, SERVICE_CATEGORIES
 
@@ -93,10 +98,18 @@ def iter_eligible_worklist_rows(
     action: Optional[str] = None,
     risk_category: Optional[str] = None,
     segment: Optional[str] = None,
+    max_contacts_30d: Optional[int] = None,
+    min_gap_days: Optional[int] = None,
+    outcomes_db_path=None,
 ) -> List[Dict[str, object]]:
-    """Collect eligible, consent-compliant outreach rows honoring 20/day advisor capacity globally."""
+    """Collect eligible, consent-compliant outreach rows honoring 20/day advisor capacity & frequency caps."""
     store = get_customer_store()
     df = store.df.sort_values("estimated_incremental_net_value", ascending=False, kind="mergesort")
+
+    cap_cfg = get_frequency_cap_settings(outcomes_db_path)
+    eff_max = cap_cfg["max_contacts_30d"] if max_contacts_30d is None else int(max_contacts_30d)
+    eff_gap = cap_cfg["min_gap_days"] if min_gap_days is None else int(min_gap_days)
+    events_map = load_recent_channel_contacts(outcomes_db_path)
 
     never_map = _load_never_offered_map()
     advisor_counts: Dict[Tuple[int, str], int] = defaultdict(int)
@@ -131,6 +144,12 @@ def iter_eligible_worklist_rows(
         if comp is None or not bool(comp["eligible"]):
             continue
 
+        eff_act, active_ch, cap_reason = get_effective_action_with_frequency_cap(
+            r, events_map, max_contacts_30d=eff_max, min_gap_days=eff_gap
+        )
+        if cap_reason is not None or eff_act == "none":
+            continue
+
         if act == "advisor_call":
             cap_key = (int(r["dealership_id"]), str(r["observation_date"]))
             if advisor_counts[cap_key] >= ADVISOR_DAILY_CAPACITY:
@@ -149,15 +168,11 @@ def iter_eligible_worklist_rows(
         vid = int(r["vehicle_id"])
         sim_nv = round(float(r["estimated_incremental_net_value"]), 2)
         eligibility_status = (
-            "Eligible (Consent verified; <=20/day advisor cap)"
+            "Eligible (Consent verified; <=20/day advisor cap; frequency cap OK)"
             if act == "advisor_call"
-            else "Eligible (Consent & guardrail verified)"
+            else "Eligible (Consent, guardrail & frequency cap verified)"
         )
-        pref_enc = int(r.get("preferred_channel_encoded", 0) or 0)
-        pref_map = {1: "SMS", 2: "Email", 3: "Call"}
-        primary_ch = pref_map.get(pref_enc)
-        if primary_ch not in consent_channels:
-            primary_ch = consent_channels.split(", ")[0]
+        primary_ch = active_ch.upper() if active_ch in ("sms", "call") else ("Email" if active_ch == "email" else consent_channels.split(", ")[0])
         if act == "advisor_call":
             primary_ch = "Call"
 
@@ -182,13 +197,23 @@ def get_recommendations_worklist_csv(
     action: Optional[str] = None,
     risk_category: Optional[str] = None,
     segment: Optional[str] = None,
+    max_contacts_30d: Optional[int] = None,
+    min_gap_days: Optional[int] = None,
+    outcomes_db_path=None,
 ) -> str:
     """Build RFC-4180 CSV worklist for eligible, consent-compliant contact actions only.
 
-    Daily advisor capacity (20/day/dealership-date) is enforced across the full Net-Value-sorted
-    queue before optional filter slicing so filtered exports never bypass capacity limits.
+    Daily advisor capacity (20/day/dealership-date) and per-channel frequency caps are enforced
+    across the full Net-Value-sorted queue before optional filter slicing.
     """
-    rows = iter_eligible_worklist_rows(action=action, risk_category=risk_category, segment=segment)
+    rows = iter_eligible_worklist_rows(
+        action=action,
+        risk_category=risk_category,
+        segment=segment,
+        max_contacts_30d=max_contacts_30d,
+        min_gap_days=min_gap_days,
+        outcomes_db_path=outcomes_db_path,
+    )
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow([
