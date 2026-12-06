@@ -118,6 +118,13 @@ interface PlaybookResponse {
   }[];
 }
 
+interface OutcomesSummaryResponse {
+  total_logged: number;
+  completion_rate: number;
+  by_outcome: Record<string, number>;
+  by_action: Record<string, number>;
+}
+
 export const PhaseAPage: React.FC = () => {
   const [kpis, setKpis] = useState<KpisResponse | null>(null);
   const [timing, setTiming] = useState<TimingResponse | null>(null);
@@ -127,6 +134,12 @@ export const PhaseAPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [copiedCurl, setCopiedCurl] = useState<string | null>(null);
+  const [outcomeCid, setOutcomeCid] = useState("2312");
+  const [outcomeAction, setOutcomeAction] = useState("proof_flex_slot");
+  const [outcomeStatus, setOutcomeStatus] = useState("completed");
+  const [outcomeSaving, setOutcomeSaving] = useState(false);
+  const [outcomeNotice, setOutcomeNotice] = useState<string | null>(null);
+  const [outcomeSummary, setOutcomeSummary] = useState<OutcomesSummaryResponse | null>(null);
 
   const originBase = typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:8001";
   const curlExamples = [
@@ -164,11 +177,13 @@ export const PhaseAPage: React.FC = () => {
       api.get<KpisResponse>("/phase-a/kpis"),
       api.get<TimingResponse>(`/phase-a/contact-timing?customer_id=${cid}`),
       api.get<PlaybookResponse>(`/phase-a/playbook?signal=${encodeURIComponent(signalFilter)}&page=${page}&page_size=10`),
+      api.get<OutcomesSummaryResponse>("/outcomes/summary").catch(() => null),
     ])
-      .then(([k, t, p]) => {
+      .then(([k, t, p, s]) => {
         setKpis(k);
         setTiming(t);
         setPlaybook(p);
+        if (s) setOutcomeSummary(s);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Error"));
   };
@@ -180,6 +195,35 @@ export const PhaseAPage: React.FC = () => {
   const lookupCustomerTiming = () => {
     const cid = Number(customerIdInput) || 2312;
     api.get<TimingResponse>(`/phase-a/contact-timing?customer_id=${cid}`).then(setTiming).catch(() => {});
+  };
+
+  const submitSimulatedOutcome = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cid = Number(outcomeCid);
+    if (!Number.isFinite(cid) || cid < 1) {
+      setOutcomeNotice("Enter a valid numeric customer ID (>= 1).");
+      return;
+    }
+    setOutcomeSaving(true);
+    setOutcomeNotice(null);
+    api
+      .post<{ closed_loop_evaluation?: OutcomesSummaryResponse }>("/outcomes", {
+        customer_id: cid,
+        action: outcomeAction,
+        outcome: outcomeStatus,
+        ts: new Date().toISOString(),
+      })
+      .then((res) => {
+        setOutcomeNotice(`Logged ${outcomeStatus} for Customer #${cid} (${outcomeAction}) in pilot_outcomes.db.`);
+        if (res.closed_loop_evaluation) {
+          setOutcomeSummary(res.closed_loop_evaluation);
+        }
+        return api.get<OutcomesSummaryResponse>("/outcomes/summary").then(setOutcomeSummary);
+      })
+      .catch((err) => {
+        setOutcomeNotice(err instanceof Error ? err.message : "Failed to log simulated outcome");
+      })
+      .finally(() => setOutcomeSaving(false));
   };
 
   if (error) return <ErrorState message={error} onRetry={loadAll} />;
@@ -639,6 +683,82 @@ export const PhaseAPage: React.FC = () => {
         <p className="text-[11px] text-amber-300/90">
           Outbound SMS / email sending is mocked: not connected to a provider. Main clean V2 database stays strictly read-only.
         </p>
+
+        {/* Compact Simulated Feedback Loop Form */}
+        <div className="rounded-lg border border-cyan-500/30 bg-navy-950/80 p-4 space-y-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="font-semibold text-cyan-300">Simulated feedback loop</span>
+              <span className="text-slate-400 ml-2">
+                Log a simulated post-outreach outcome and refresh the sandbox closed-loop evaluator.
+              </span>
+            </div>
+            <Badge variant="medium">Sandbox SQLite only</Badge>
+          </div>
+          <form onSubmit={submitSimulatedOutcome} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+            <label className="space-y-1">
+              <span className="text-slate-400 block">Customer ID</span>
+              <input
+                type="number"
+                min={1}
+                value={outcomeCid}
+                onChange={(e) => setOutcomeCid(e.target.value)}
+                className="w-full rounded border border-navy-600 bg-navy-900 px-2.5 py-1.5 font-mono text-slate-100"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-slate-400 block">Action</span>
+              <select
+                value={outcomeAction}
+                onChange={(e) => setOutcomeAction(e.target.value)}
+                className="w-full rounded border border-navy-600 bg-navy-900 px-2.5 py-1.5 text-slate-100"
+              >
+                <option value="proof_flex_slot">Proof + Flexible Slot</option>
+                <option value="discount">$25 Discount</option>
+                <option value="advisor_call">Advisor Call</option>
+                <option value="reminder">Plain Reminder</option>
+              </select>
+            </label>
+            <label className="space-y-1">
+              <span className="text-slate-400 block">Outcome</span>
+              <select
+                value={outcomeStatus}
+                onChange={(e) => setOutcomeStatus(e.target.value)}
+                className="w-full rounded border border-navy-600 bg-navy-900 px-2.5 py-1.5 text-slate-100"
+              >
+                <option value="booked">booked</option>
+                <option value="completed">completed</option>
+                <option value="redeemed">redeemed</option>
+                <option value="no_show">no_show</option>
+                <option value="opted_out">opted_out</option>
+              </select>
+            </label>
+            <button
+              type="submit"
+              disabled={outcomeSaving}
+              className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 font-medium text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
+            >
+              {outcomeSaving ? "Logging..." : "Log simulated outcome"}
+            </button>
+          </form>
+          {outcomeNotice && <div className="text-emerald-300 font-mono text-[11px]">{outcomeNotice}</div>}
+          {outcomeSummary && (
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-300 border-t border-navy-700/60">
+              <span>
+                Logged events: <strong className="font-mono text-slate-100">{fmtInt(outcomeSummary.total_logged)}</strong>
+              </span>
+              <span>
+                Completed/redeemed rate:{" "}
+                <strong className="font-mono text-teal-300">{(outcomeSummary.completion_rate * 100).toFixed(1)}%</strong>
+              </span>
+              {Object.entries(outcomeSummary.by_outcome ?? {}).map(([k, v]) => (
+                <Badge key={k} variant={k === "opted_out" ? "high" : "muted"}>
+                  {k}: {v}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </div>
       </Card>
     </div>
   );
