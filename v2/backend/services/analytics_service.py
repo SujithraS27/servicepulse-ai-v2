@@ -500,10 +500,28 @@ def get_recommendations_queue(
         sub_df = sub_df[sub_df["risk_category"].str.lower() == risk_category.strip().lower()]
     if segment and segment.lower() != "all":
         sub_df = sub_df[sub_df["segment"].str.lower() == segment.strip().lower()]
-    sub_df = sub_df.sort_values("_eff_nv", ascending=False, kind="mergesort")
+
+    if sel_mode == "rule_based" and (not action or action == "all"):
+        # Sort by NV descending inside each action/signal group, then interleave diverse actions at top of queue
+        sub_df = sub_df.sort_values("_eff_nv", ascending=False, kind="mergesort").copy()
+        pri_map = {"advisor_call": 0, "discount": 1, "proof_flex_slot": 2, "reminder": 3, "none": 4}
+        sub_df["_is_none"] = (sub_df["_eff_action"] == "none").astype(int)
+        sub_df["_act_pri"] = sub_df["_eff_action"].map(lambda a: pri_map.get(str(a), 5))
+        sub_df["_grp_rank"] = sub_df.groupby("_eff_action").cumcount()
+        sub_df = sub_df.sort_values(["_is_none", "_grp_rank", "_act_pri", "_eff_nv"], ascending=[True, True, True, False], kind="mergesort")
+    else:
+        sub_df = sub_df.sort_values("_eff_nv", ascending=False, kind="mergesort")
+
     total = int(len(sub_df))
     start = (page - 1) * page_size
     page_df = sub_df.iloc[start : start + page_size]
+
+    decision_src_label = "Selected by: Rule-based table" if sel_mode == "rule_based" else "Selected by: Uplift engine"
+    rule_reminder_fallback_count = (
+        int(work_df["rule_fallback_reminder"].sum())
+        if sel_mode == "rule_based" and "rule_fallback_reminder" in work_df.columns
+        else 0
+    )
 
     items = []
     for _, r in page_df.iterrows():
@@ -544,6 +562,7 @@ def get_recommendations_queue(
             "risk_category": str(r["risk_category"]),
             "segment": str(r["segment"]),
             "selection_mode": sel_mode,
+            "decision_source": decision_src_label,
             "recommended_action": eff_act,
             "display_action": display_act,
             "eligible": eligible_flag,
@@ -562,6 +581,8 @@ def get_recommendations_queue(
 
     return {
         "selection_mode": sel_mode,
+        "decision_source": decision_src_label,
+        "rule_reminder_fallback_count": rule_reminder_fallback_count,
         "action_summary": action_summary,
         "value_breakdown": {
             "validated_arms_only_nv": val_only,

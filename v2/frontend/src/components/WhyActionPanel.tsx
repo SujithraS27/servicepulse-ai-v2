@@ -5,21 +5,33 @@ import { Badge } from "./ui";
 
 interface Props {
   detail: CustomerDetailResponse;
+  selectionMode?: "uplift" | "rule_based";
+  selectedReasonOverride?: string;
+  selectedDisplayActionOverride?: string;
 }
 
-export const WhyActionPanel: React.FC<Props> = ({ detail }) => {
+export const WhyActionPanel: React.FC<Props> = ({
+  detail,
+  selectionMode = "uplift",
+  selectedReasonOverride,
+  selectedDisplayActionOverride,
+}) => {
   const comps = detail.action_comparisons ?? [];
   const chosen = comps.find((c) => c.action === detail.recommendation.recommended_action) ?? comps[0];
   const margin = 120.0;
+  const shownActionLabel = selectedDisplayActionOverride ?? detail.recommendation.display_action;
 
   return (
     <div className="rounded-lg border border-navy-600/80 bg-navy-950/70 p-4 space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-700/70 pb-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold uppercase tracking-wider text-cyan-300">
-            Why This Action? — {detail.recommendation.display_action}
+            Why This Action? — {shownActionLabel}
           </h3>
-          {detail.recommendation.recommended_action === "proof_flex_slot" && (
+          <Badge variant={selectionMode === "rule_based" ? "medium" : "cyan"}>
+            {selectionMode === "rule_based" ? "Selected by: Rule-based table" : "Selected by: Uplift engine"}
+          </Badge>
+          {detail.recommendation.recommended_action === "proof_flex_slot" && selectionMode === "uplift" && (
             <Badge variant="medium">Provisional</Badge>
           )}
         </div>
@@ -107,11 +119,20 @@ export const WhyActionPanel: React.FC<Props> = ({ detail }) => {
             {detail.playbook_signal.has_signal ? ` (${detail.playbook_signal.evidence})` : ""} →{" "}
             <span className="text-slate-100">{detail.playbook_signal.associated_action}</span>
           </p>
-          {detail.playbook_signal.precedence_reason && (
-            <p className="text-[11px] text-cyan-200/90">
-              <span className="font-medium text-slate-300">Playbook suggests → Net-value engine decides:</span>{" "}
-              <span className="font-mono">{detail.playbook_signal.precedence_reason}</span>
+          {selectionMode === "rule_based" ? (
+            <p className="text-[11px] text-amber-200/95">
+              <span className="font-medium text-slate-300">Selected by: Rule-based table:</span>{" "}
+              <span className="font-mono">
+                {selectedReasonOverride ?? `Rule-based action: ${shownActionLabel} (guardrails & NV <= $0 fallback enforced)`}
+              </span>
             </p>
+          ) : (
+            detail.playbook_signal.precedence_reason && (
+              <p className="text-[11px] text-cyan-200/90">
+                <span className="font-medium text-slate-300">Playbook suggests → Net-value engine decides:</span>{" "}
+                <span className="font-mono">{detail.playbook_signal.precedence_reason}</span>
+              </p>
+            )
           )}
           {detail.declined_jobs.length > 0 && (() => {
             const firstDeclined = detail.declined_jobs[0];

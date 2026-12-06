@@ -8,6 +8,8 @@ import { fmtInt, fmtUsd } from "../utils/format";
 
 interface RecommendationsData {
   selection_mode?: "uplift" | "rule_based";
+  decision_source?: string;
+  rule_reminder_fallback_count?: number;
   blocked_by_frequency_cap?: number;
   prior_contact_history_label?: string;
   frequency_cap_settings?: { max_contacts_30d: number; min_gap_days: number };
@@ -32,6 +34,7 @@ interface RecommendationsData {
     risk_category?: string;
     segment: string;
     selection_mode?: "uplift" | "rule_based";
+    decision_source?: string;
     recommended_action: string;
     display_action: string;
     eligible: boolean;
@@ -248,6 +251,11 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
       </Card>
 
       {/* Validated vs. Provisional Arm Value Breakdown */}
+      {selectionMode === "rule_based" && (data.rule_reminder_fallback_count ?? 0) > 0 && (
+        <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+          {fmtInt(data.rule_reminder_fallback_count ?? 0)} customers fell back to a reminder because the rule&apos;s action was blocked or had net value &lt;= 0.
+        </div>
+      )}
       {data.value_breakdown && (
         <Card className="p-4 space-y-2 border-amber-500/35">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -354,8 +362,11 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
                       <Badge variant={r.frequency_cap_blocked ? "high" : "teal"}>{r.display_action}</Badge>
                       {r.recommended_action === "proof_flex_slot" && <Badge variant="medium">Provisional</Badge>}
                     </div>
+                    <div className="mt-1 text-[10px] text-cyan-200/80">
+                      {r.decision_source ?? (selectionMode === "rule_based" ? "Selected by: Rule-based table" : "Selected by: Uplift engine")}
+                    </div>
                     {r.eligibility_reason && r.eligibility_reason.includes("Frequency cap reached") && (
-                      <div className="mt-1 text-[10px] text-rose-300">{r.eligibility_reason}</div>
+                      <div className="mt-0.5 text-[10px] text-rose-300">{r.eligibility_reason}</div>
                     )}
                   </td>
                   <td className="px-3 py-2.5 text-slate-300">{r.consent_summary}</td>
@@ -410,7 +421,16 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
               <span className="text-xs text-slate-400">Click any row above to inspect</span>
             </div>
           </div>
-          <WhyActionPanel detail={selectedDetail} />
+          <WhyActionPanel
+            detail={selectedDetail}
+            selectionMode={selectionMode}
+            selectedReasonOverride={
+              data.items.find((it) => it.customer_id === selectedDetail.customer_id)?.eligibility_reason
+            }
+            selectedDisplayActionOverride={
+              data.items.find((it) => it.customer_id === selectedDetail.customer_id)?.display_action
+            }
+          />
         </Card>
       )}
     </div>

@@ -796,6 +796,8 @@ def get_rule_based_recommendations_df() -> pd.DataFrame:
     final_actions = [""] * n_rows
     final_nvs = [0.0] * n_rows
     final_reasons = [""] * n_rows
+    signal_keys = ["none"] * n_rows
+    fallback_reminders = [False] * n_rows
 
     for pos in np.argsort(-np.asarray(pre_nvs, dtype=float), kind="mergesort"):
         p_idx = int(pos)
@@ -809,8 +811,14 @@ def get_rule_based_recommendations_df() -> pd.DataFrame:
         final_actions[p_idx] = act
         final_nvs[p_idx] = nv
         final_reasons[p_idx] = reason
+        if sig is not None:
+            signal_keys[p_idx] = str(sig["signal_key"])
+            if str(sig["playbook_action"]) != "reminder" and act == "reminder":
+                fallback_reminders[p_idx] = True
 
     df["rule_action"] = final_actions
     df["rule_net_value"] = np.round(final_nvs, 2)
     df["rule_reason"] = final_reasons
+    df["rule_signal_key"] = signal_keys
+    df["rule_fallback_reminder"] = fallback_reminders
     return df

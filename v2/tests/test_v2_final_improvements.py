@@ -365,3 +365,16 @@ def test_provisional_vs_validated_value_breakdown_sums_consistently():
     vb = q["value_breakdown"]
     reconciled_q = round(vb["validated_arms_only_nv"] + vb["provisional_arm_nv"] + vb["advisor_call_nv"], 2)
     assert abs(reconciled_q - vb["including_provisional_nv"]) <= 0.05
+
+
+def test_rule_based_decision_source_sort_diversity_and_reminder_fallback_count():
+    q_up = get_recommendations_queue(page=1, page_size=5, mode="uplift")
+    assert q_up["decision_source"] == "Selected by: Uplift engine"
+    assert all(it["decision_source"] == "Selected by: Uplift engine" for it in q_up["items"])
+
+    q_rb = get_recommendations_queue(page=1, page_size=12, mode="rule_based")
+    assert q_rb["decision_source"] == "Selected by: Rule-based table"
+    assert q_rb["rule_reminder_fallback_count"] > 0
+    assert all(it["decision_source"] == "Selected by: Rule-based table" for it in q_rb["items"])
+    distinct_top_actions = {it["recommended_action"] for it in q_rb["items"]}
+    assert len(distinct_top_actions) >= 3
