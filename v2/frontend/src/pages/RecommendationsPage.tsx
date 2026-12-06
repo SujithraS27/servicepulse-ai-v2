@@ -126,19 +126,19 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[15px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold text-slate-50">Win-Back Recommendations</h1>
-          <p className="text-sm text-slate-400">{data.simulated_note}</p>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <h1 className="text-2xl font-semibold text-slate-50">Win-Back Recommendations</h1>
+          <p className="text-base text-slate-400">{data.simulated_note}</p>
+          <p className="text-sm text-slate-400 mt-0.5">
             {role === "manager"
               ? "Manager view: aggregate Net Value & never-offered gap review tags enabled (Demo roles; real RBAC is roadmap · offline CSV handoff only)."
               : "Advisor view: eligible daily outreach actions only; switch to Manager role for aggregate Net Value & never-offered reviews (Demo roles; real RBAC is roadmap)."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-navy-600 bg-navy-900 p-0.5 text-xs" role="group" aria-label="Recommendation policy selector">
+          <div className="inline-flex rounded-lg border border-navy-600 bg-navy-900 p-0.5 text-sm" role="group" aria-label="Recommendation policy selector">
             <button
               type="button"
               onClick={() => {
@@ -171,7 +171,7 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
               setPage(1);
               setRiskFilter(e.target.value);
             }}
-            className="rounded-lg border border-navy-600 bg-navy-900 px-2.5 py-1.5 text-xs text-slate-200"
+            className="rounded-lg border border-navy-600 bg-navy-900 px-2.5 py-1.5 text-sm text-slate-200"
           >
             <option value="all">All Risk Tiers</option>
             <option value="High">High Risk (&gt;65%)</option>
@@ -185,7 +185,7 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
               setPage(1);
               setSegmentFilter(e.target.value);
             }}
-            className="rounded-lg border border-navy-600 bg-navy-900 px-2.5 py-1.5 text-xs text-slate-200"
+            className="rounded-lg border border-navy-600 bg-navy-900 px-2.5 py-1.5 text-sm text-slate-200"
           >
             <option value="all">All Segments</option>
             <option value="Persuadables">Persuadables</option>
@@ -197,7 +197,7 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
             type="button"
             onClick={downloadWorklist}
             disabled={exportBlockedReason !== null}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-sm font-medium text-cyan-300 hover:bg-cyan-500/20 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             title="Exports eligible, consent-compliant contact actions only (excludes none, Sleeping Dogs, opted-out, and >20/day advisor capacity; manager-review tags do not create CRM tasks)."
           >
             <Download className="h-3.5 w-3.5" /> Download worklist (CSV)
@@ -207,13 +207,13 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
       </div>
 
       {exportBlockedReason && (
-        <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+        <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">
           {exportBlockedReason}
         </div>
       )}
 
       {/* Frequency-Cap Blocked Counter + Quick Preset Bar */}
-      <Card className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <Card className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-sm">
         <div className="flex flex-wrap items-center gap-2.5">
           <Badge variant="high">
             Blocked by frequency cap: {fmtInt(data.blocked_by_frequency_cap ?? 0)}
@@ -235,7 +235,7 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
             type="button"
             disabled={capSaving}
             onClick={() => applyFrequencyCapPreset(1, 14)}
-            className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+            className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
           >
             Test strict cap (1 / 14d)
           </button>
@@ -243,7 +243,7 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
             type="button"
             disabled={capSaving}
             onClick={() => applyFrequencyCapPreset(2, 7)}
-            className="rounded border border-navy-600 bg-navy-900 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-navy-800 disabled:opacity-50"
+            className="rounded border border-navy-600 bg-navy-900 px-2.5 py-1 text-xs text-slate-300 hover:bg-navy-800 disabled:opacity-50"
           >
             Reset default (2 / 7d)
           </button>
@@ -252,40 +252,40 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
 
       {/* Validated vs. Provisional Arm Value Breakdown */}
       {selectionMode === "rule_based" && (data.rule_reminder_fallback_count ?? 0) > 0 && (
-        <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+        <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">
           {fmtInt(data.rule_reminder_fallback_count ?? 0)} customers fell back to a reminder because the rule&apos;s action was blocked or had net value &lt;= 0.
         </div>
       )}
       {data.value_breakdown && (
         <Card className="p-4 space-y-2 border-amber-500/35">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
             <div className="rounded-lg bg-navy-950/70 border border-emerald-500/30 px-3 py-2">
-              <div className="text-[11px] uppercase text-emerald-300">Validated arms only (Discount + Reminder)</div>
+              <div className="text-xs uppercase text-emerald-300">Validated arms only (Discount + Reminder)</div>
               <div className="text-base font-mono font-semibold text-slate-100 mt-0.5">
                 {role === "manager" ? fmtUsd(data.value_breakdown.validated_arms_only_nv, 0) : "Manager Only"}
               </div>
-              <div className="text-[10px] text-slate-400">
+              <div className="text-xs text-slate-400">
                 {role === "manager" ? `Advisor Call: ${fmtUsd(data.value_breakdown.advisor_call_nv, 0)}` : "Switch to Manager role"}
               </div>
             </div>
             <div className="rounded-lg bg-navy-950/70 border border-cyan-500/30 px-3 py-2">
-              <div className="text-[11px] uppercase text-cyan-300">Including provisional arm</div>
+              <div className="text-xs uppercase text-cyan-300">Including provisional arm</div>
               <div className="text-base font-mono font-semibold text-cyan-200 mt-0.5">
                 {role === "manager" ? fmtUsd(data.value_breakdown.including_provisional_nv, 0) : "Manager Only"}
               </div>
-              <div className="text-[10px] text-slate-400">
+              <div className="text-xs text-slate-400">
                 {role === "manager" ? `Provisional arm: ${fmtUsd(data.value_breakdown.provisional_arm_nv, 0)}` : "Post-cap active queue sum"}
               </div>
             </div>
             <div className="rounded-lg bg-navy-950/70 border border-amber-500/30 px-3 py-2">
-              <div className="text-[11px] uppercase text-amber-300">Provisional share %</div>
+              <div className="text-xs uppercase text-amber-300">Provisional share %</div>
               <div className="text-base font-mono font-semibold text-amber-200 mt-0.5">
                 {role === "manager" ? `${data.value_breakdown.provisional_share_pct.toFixed(1)}%` : "Manager Only"}
               </div>
-              <div className="text-[10px] text-slate-400">Proof + Flexible Slot share</div>
+              <div className="text-xs text-slate-400">Proof + Flexible Slot share</div>
             </div>
           </div>
-          <p className="text-xs text-amber-200">
+          <p className="text-sm text-amber-200">
             Proof + Flexible Slot is shown as a pilot arm to be tested; its value is not yet distinguishable from zero.
           </p>
         </Card>
@@ -307,15 +307,15 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-medium text-slate-400">{a.display_action}</div>
+                <div className="text-sm font-medium text-slate-400">{a.display_action}</div>
                 {a.action === "proof_flex_slot" && <Badge variant="medium">Provisional</Badge>}
               </div>
-              <div className="mt-1 text-xl font-semibold text-slate-50">{fmtInt(a.count)}</div>
-              <div className="mt-1 text-xs font-mono text-teal-300">
+              <div className="mt-1 text-2xl font-semibold text-slate-50">{fmtInt(a.count)}</div>
+              <div className="mt-1 text-sm font-mono text-teal-300">
                 {role === "manager" ? `Sim. NV: ${fmtUsd(a.total_sim_net_value, 0)}` : "Manager only (aggregate NV)"}
               </div>
               {a.action === "proof_flex_slot" && (
-                <p className="mt-1.5 text-[10px] leading-snug text-amber-200/90">
+                <p className="mt-1.5 text-xs leading-snug text-amber-200/90">
                   Provisional default arm (Qini AUQC ~ -3.00 +/- 9.39). Deck scenario is illustrative; model evidence for this arm is not yet distinguishable from zero. First arm the randomized pilot validates.
                 </p>
               )}
@@ -326,7 +326,7 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
 
       <Card className="overflow-hidden">
         <div className="table-wrapper" tabIndex={0} role="region" aria-label="Win-Back Recommendations Table">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-sm">
             <thead className="border-b border-navy-600 uppercase text-slate-400">
               <tr>
                 <th className="px-4 py-3">Customer</th>
@@ -353,7 +353,7 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
                 >
                   <td className="px-4 py-2.5">
                     <div className="font-medium text-slate-100">{r.name}</div>
-                    <div className="text-[11px] text-slate-400">
+                    <div className="text-xs text-slate-400">
                       #{r.customer_id} · {r.dealership_name} · {r.segment}
                     </div>
                   </td>
@@ -362,11 +362,11 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
                       <Badge variant={r.frequency_cap_blocked ? "high" : "teal"}>{r.display_action}</Badge>
                       {r.recommended_action === "proof_flex_slot" && <Badge variant="medium">Provisional</Badge>}
                     </div>
-                    <div className="mt-1 text-[10px] text-cyan-200/80">
+                    <div className="mt-1 text-xs text-cyan-200/80">
                       {r.decision_source ?? (selectionMode === "rule_based" ? "Selected by: Rule-based table" : "Selected by: Uplift engine")}
                     </div>
                     {r.eligibility_reason && r.eligibility_reason.includes("Frequency cap reached") && (
-                      <div className="mt-0.5 text-[10px] text-rose-300">{r.eligibility_reason}</div>
+                      <div className="mt-0.5 text-xs text-rose-300">{r.eligibility_reason}</div>
                     )}
                   </td>
                   <td className="px-3 py-2.5 text-slate-300">{r.consent_summary}</td>
@@ -385,7 +385,7 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-between border-t border-navy-600/70 px-4 py-2.5 text-xs text-slate-400">
+        <div className="flex items-center justify-between border-t border-navy-600/70 px-4 py-2.5 text-sm text-slate-400">
           <span>
             Page {page} of {totalPages}
           </span>
@@ -411,14 +411,14 @@ export const RecommendationsPage: React.FC<{ role?: "manager" | "advisor" }> = (
       {selectedDetail && (
         <Card className="p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-100">
+            <h2 className="text-base font-semibold text-slate-100">
               Selected Customer Explanation: {selectedDetail.name} (#{selectedDetail.customer_id})
             </h2>
             <div className="flex items-center gap-2">
               {selectedDetail.declined_jobs.length > 0 && (
                 <Badge variant="medium">Demo placeholder; real photos come from the DMS/inspection tool</Badge>
               )}
-              <span className="text-xs text-slate-400">Click any row above to inspect</span>
+              <span className="text-sm text-slate-400">Click any row above to inspect</span>
             </div>
           </div>
           <WhyActionPanel

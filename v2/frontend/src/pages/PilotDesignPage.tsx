@@ -110,13 +110,13 @@ export const PilotDesignPage: React.FC = () => {
   if (!data) return <LoadingState message="Loading pilot design calculator & readiness..." />;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[15px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold text-slate-50 flex items-center gap-2">
+          <h1 className="text-2xl font-semibold text-slate-50 flex items-center gap-2">
             <ClipboardCheck className="h-5 w-5 text-cyan-400" /> Pilot Design &amp; Readiness (90:10 Holdout)
           </h1>
-          <p className="text-sm text-amber-300 mt-0.5">{data.disclosure}</p>
+          <p className="text-base text-amber-300 mt-0.5">{data.disclosure}</p>
         </div>
         <Badge variant="medium">Read-Only Planning Tool · No Live Assignments</Badge>
       </div>
@@ -124,13 +124,13 @@ export const PilotDesignPage: React.FC = () => {
       {/* 1. Sample-Size Calculator */}
       <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-100">
+          <h2 className="text-base font-semibold text-slate-100">
             Two-Proportion Unequal-Allocation Sample-Size Calculator ({Math.round(treatmentShare * 100)}% Treatment / {Math.round((1 - treatmentShare) * 100)}% Holdout)
           </h2>
           <Badge variant="cyan">r = {data.sample_size.allocation_ratio_r}:1 Allocation</Badge>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-sm">
           <label className="space-y-1">
             <span className="text-slate-400 block">Allocation Ratio</span>
             <select
@@ -196,30 +196,30 @@ export const PilotDesignPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3">
-            <div className="text-[11px] uppercase text-slate-400">Treatment Group ({Math.round(treatmentShare * 100)}%)</div>
-            <div className="text-xl font-mono font-semibold text-cyan-300 mt-1">
+            <div className="text-xs uppercase text-slate-400">Treatment Group ({Math.round(treatmentShare * 100)}%)</div>
+            <div className="text-2xl font-mono font-semibold text-cyan-300 mt-1">
               {fmtInt(data.sample_size.treatment_n)}
             </div>
           </div>
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3">
-            <div className="text-[11px] uppercase text-slate-400">Holdout Group ({Math.round((1 - treatmentShare) * 100)}%)</div>
-            <div className="text-xl font-mono font-semibold text-teal-300 mt-1">
+            <div className="text-xs uppercase text-slate-400">Holdout Group ({Math.round((1 - treatmentShare) * 100)}%)</div>
+            <div className="text-2xl font-mono font-semibold text-teal-300 mt-1">
               {fmtInt(data.sample_size.holdout_n)}
             </div>
           </div>
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3">
-            <div className="text-[11px] uppercase text-slate-400">Total Required Sample</div>
-            <div className="text-xl font-mono font-semibold text-slate-100 mt-1">
+            <div className="text-xs uppercase text-slate-400">Total Required Sample</div>
+            <div className="text-2xl font-mono font-semibold text-slate-100 mt-1">
               {fmtInt(data.sample_size.total_n)}
             </div>
           </div>
         </div>
 
-        <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/20 px-3.5 py-2.5 text-xs text-slate-200">
+        <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/20 px-3.5 py-2.5 text-sm text-slate-200">
           <span className="font-semibold text-cyan-300">Recommended Rollout Path:</span> Run shadow mode in one dealership with holdout, then multi-store pooling to detect +3 pp.
         </div>
 
-        <div className="rounded bg-navy-950/70 border border-navy-700/60 p-3 text-xs text-slate-300 space-y-1">
+        <div className="rounded bg-navy-950/70 border border-navy-700/60 p-3 text-sm text-slate-300 space-y-1">
           <div>
             <strong>Primary Endpoint:</strong> service completion within 30 days after the due date.
           </div>
@@ -244,10 +244,10 @@ export const PilotDesignPage: React.FC = () => {
       <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-slate-100">Deterministic 90:10 Randomisation Balance Preview</h2>
-            <p className="text-xs text-slate-400">{data.randomisation_preview.read_only_note}</p>
+            <h2 className="text-base font-semibold text-slate-100">Deterministic 90:10 Randomisation Balance Preview</h2>
+            <p className="text-sm text-slate-400">{data.randomisation_preview.read_only_note}</p>
           </div>
-          <label className="flex items-center gap-2 text-xs text-slate-300">
+          <label className="flex items-center gap-2 text-sm text-slate-300">
             <span>Seed:</span>
             <input
               type="number"
@@ -259,7 +259,7 @@ export const PilotDesignPage: React.FC = () => {
           </label>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
           <div className="rounded bg-navy-950/70 border border-navy-700/60 p-3">
             <div className="text-slate-400">Preview Pool</div>
             <div className="font-mono text-lg text-slate-100">{fmtInt(data.randomisation_preview.total_customers)}</div>
@@ -281,8 +281,8 @@ export const PilotDesignPage: React.FC = () => {
             { title: "By Customer Segment", rows: data.randomisation_preview.by_segment },
           ].map((grp) => (
             <div key={grp.title} className="rounded border border-navy-700/60 bg-navy-950/50 p-3">
-              <div className="text-xs font-semibold text-slate-200 mb-2">{grp.title}</div>
-              <table className="w-full text-left text-[11px]">
+              <div className="text-sm font-semibold text-slate-200 mb-2">{grp.title}</div>
+              <table className="w-full text-left text-xs">
                 <thead className="border-b border-navy-700 text-slate-400">
                   <tr>
                     <th className="py-1">Group</th>
@@ -308,7 +308,7 @@ export const PilotDesignPage: React.FC = () => {
           ))}
         </div>
 
-        <p className="text-xs text-slate-300">
+        <p className="text-sm text-slate-300">
           Randomisation occurs after baseline eligibility and consent checks. Sleeping Dog suppression is applied within the treatment arm; consent restrictions apply to both arms.
         </p>
       </Card>
@@ -316,10 +316,10 @@ export const PilotDesignPage: React.FC = () => {
       {/* 3. Readiness Checklist & 4. Configurable Proposed Stop Rules */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-slate-100">
+          <h2 className="text-base font-semibold text-slate-100">
             Pilot Readiness Checklist (Synthetic Prototype vs. Real Dealership Integration)
           </h2>
-          <div className="space-y-2 text-xs">
+          <div className="space-y-2 text-sm">
             {data.readiness_checklist.map((item) => (
               <div key={item.item} className="rounded bg-navy-950/70 border border-navy-700/60 p-3 space-y-1">
                 <div className="font-semibold text-slate-100">{item.item}</div>
@@ -335,10 +335,10 @@ export const PilotDesignPage: React.FC = () => {
 
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-100">Configurable Stop-Rule Thresholds</h2>
+            <h2 className="text-base font-semibold text-slate-100">Configurable Stop-Rule Thresholds</h2>
             <Badge variant="medium">Proposed (Unvalidated)</Badge>
           </div>
-          <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="grid grid-cols-2 gap-3 text-sm">
             <label className="space-y-1">
               <span className="text-slate-400 block">Opt-Out Spike (+pp)</span>
               <input
@@ -386,7 +386,7 @@ export const PilotDesignPage: React.FC = () => {
               />
             </label>
           </div>
-          <div className="space-y-2 text-xs">
+          <div className="space-y-2 text-sm">
             {data.stop_rules.map((rule) => (
               <div key={rule.rule_id} className="rounded bg-navy-950/70 border border-navy-700/60 p-2.5 flex items-start justify-between gap-2">
                 <div>
@@ -397,7 +397,7 @@ export const PilotDesignPage: React.FC = () => {
                   <div className="font-mono text-cyan-300">
                     {rule.threshold_value} {rule.unit}
                   </div>
-                  <div className="text-[10px] text-amber-300">{rule.status}</div>
+                  <div className="text-xs text-amber-300">{rule.status}</div>
                 </div>
               </div>
             ))}

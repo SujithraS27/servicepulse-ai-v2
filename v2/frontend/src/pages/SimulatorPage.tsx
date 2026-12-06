@@ -157,11 +157,11 @@ export const SimulatorPage: React.FC = () => {
   const deckProofArm = res?.all_actions.find((a) => a.action === "proof_flex_slot");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[15px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold text-slate-50">What-If Intervention Simulator</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-semibold text-slate-50">What-If Intervention Simulator</h1>
+          <p className="text-base text-slate-400">
             Evaluate Override-3 incremental net value across all 4 interventions. Booking probability is simulated by the T-learner and is not causal proof.
           </p>
         </div>
@@ -177,7 +177,7 @@ export const SimulatorPage: React.FC = () => {
             setAttendRate(0.8);
             setMargin(120);
           }}
-          className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
             isDeckPreset
               ? "border-amber-400 bg-amber-500/15 text-amber-200"
               : "border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20"
@@ -190,7 +190,7 @@ export const SimulatorPage: React.FC = () => {
       <Card className="p-5 space-y-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Customer</label>
+            <label className="block text-sm text-slate-400 mb-1">Customer</label>
             <select
               value={customerId}
               onChange={(e) => {
@@ -199,7 +199,7 @@ export const SimulatorPage: React.FC = () => {
                 setDiscountCost(25);
                 setCustomerId(Number(e.target.value));
               }}
-              className="w-full truncate rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full truncate rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-base text-slate-100"
             >
               {candidates.map((c) => (
                 <option key={c.customer_id} value={c.customer_id}>
@@ -209,11 +209,11 @@ export const SimulatorPage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Intervention</label>
+            <label className="block text-sm text-slate-400 mb-1">Intervention</label>
             <select
               value={action}
               onChange={(e) => setAction(e.target.value)}
-              className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-base text-slate-100"
             >
               <option value="reminder">Reminder Only</option>
               <option value="proof_flex_slot">Proof + Flexible Slot</option>
@@ -222,12 +222,12 @@ export const SimulatorPage: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Discount Type</label>
+            <label className="block text-sm text-slate-400 mb-1">Discount Type</label>
             <select
               value={discountMode}
               disabled={!isDeckPreset && action !== "discount"}
               onChange={(e) => setDiscountMode(e.target.value === "percent" ? "percent" : "flat")}
-              className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-sm text-slate-100 disabled:opacity-40"
+              className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-base text-slate-100 disabled:opacity-40"
             >
               <option value="flat">Flat ($25 default)</option>
               <option value="percent">% of Order ($250 base)</option>
@@ -235,7 +235,7 @@ export const SimulatorPage: React.FC = () => {
           </div>
           {discountMode === "percent" ? (
             <div>
-              <label className="block text-xs text-slate-400 mb-1">
+              <label className="block text-sm text-slate-400 mb-1">
                 Discount % (= ${effectiveDiscountCost.toFixed(0)} on ${orderValue})
               </label>
               <div className="flex gap-1.5">
@@ -246,7 +246,7 @@ export const SimulatorPage: React.FC = () => {
                   value={discountPct}
                   disabled={!isDeckPreset && action !== "discount"}
                   onChange={(e) => setDiscountPct(Number(e.target.value))}
-                  className="w-1/2 rounded-lg border border-navy-600 bg-navy-950 px-2 py-2 text-sm text-slate-100 disabled:opacity-40"
+                  className="w-1/2 rounded-lg border border-navy-600 bg-navy-950 px-2 py-2 text-base text-slate-100 disabled:opacity-40"
                 />
                 <input
                   type="number"
@@ -256,13 +256,13 @@ export const SimulatorPage: React.FC = () => {
                   disabled={!isDeckPreset && action !== "discount"}
                   onChange={(e) => setOrderValue(Number(e.target.value))}
                   title="Repair Order Value ($)"
-                  className="w-1/2 rounded-lg border border-navy-600 bg-navy-950 px-2 py-2 text-sm text-slate-100 disabled:opacity-40"
+                  className="w-1/2 rounded-lg border border-navy-600 bg-navy-950 px-2 py-2 text-base text-slate-100 disabled:opacity-40"
                 />
               </div>
             </div>
           ) : (
             <div>
-              <label className="block text-xs text-slate-400 mb-1">
+              <label className="block text-sm text-slate-400 mb-1">
                 Discount Amount ($){isDeckPreset ? " · $25 discount" : ""}
               </label>
               <input
@@ -272,12 +272,12 @@ export const SimulatorPage: React.FC = () => {
                 value={discountCost}
                 disabled={!isDeckPreset && action !== "discount"}
                 onChange={(e) => setDiscountCost(Number(e.target.value))}
-                className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-sm text-slate-100 disabled:opacity-40"
+                className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-base text-slate-100 disabled:opacity-40"
               />
             </div>
           )}
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Expected Attendance ({(attendRate * 100).toFixed(0)}%)</label>
+            <label className="block text-sm text-slate-400 mb-1">Expected Attendance ({(attendRate * 100).toFixed(0)}%)</label>
             <input
               type="range"
               min={0.4}
@@ -289,14 +289,14 @@ export const SimulatorPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Service Margin ($)</label>
+            <label className="block text-sm text-slate-400 mb-1">Service Margin ($)</label>
             <input
               type="number"
               min={20}
               max={1000}
               value={margin}
               onChange={(e) => setMargin(Number(e.target.value))}
-              className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-base text-slate-100"
             />
           </div>
         </div>
@@ -310,15 +310,15 @@ export const SimulatorPage: React.FC = () => {
         <div className="space-y-4">
           <Card className="p-4 border-cyan-500/30 bg-cyan-950/15">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-sm font-medium text-slate-100">
+              <div className="text-base font-medium text-slate-100">
                 Customer: <span className="text-cyan-300">{res.customer_name}</span> · Selected:{" "}
                 <span className="text-teal-300">{res.selected_result.display_action}</span>
               </div>
               <Badge variant="cyan">{res.simulated_label}</Badge>
             </div>
-            <p className="mt-2 font-mono text-xs text-slate-400">Formula: {res.formula}</p>
+            <p className="mt-2 font-mono text-sm text-slate-400">Formula: {res.formula}</p>
             {isDeckPreset && deckDiscArm && deckProofArm && (
-              <div className="mt-2 rounded border border-amber-500/40 bg-amber-950/25 p-2.5 text-xs text-amber-100 space-y-1">
+              <div className="mt-2 rounded border border-amber-500/40 bg-amber-950/25 p-2.5 text-sm text-amber-100 space-y-1">
                 <p className="font-semibold text-teal-300">
                   Slide 4 Conclusion: Discount books the most ({(deckDiscArm.p_book_action * 100).toFixed(0)}% vs. {(deckProofArm.p_book_action * 100).toFixed(0)}%), but {deckProofArm.expected_net_incremental_value >= deckDiscArm.expected_net_incremental_value ? "Proof + Flexible Slot wins on net value" : "current inputs favor Discount"} ({fmtUsd(deckProofArm.expected_net_incremental_value)} vs. {fmtUsd(deckDiscArm.expected_net_incremental_value)}).
                 </p>
@@ -329,7 +329,7 @@ export const SimulatorPage: React.FC = () => {
             )}
           </Card>
 
-          <div className="rounded-lg border border-amber-500/45 bg-amber-950/30 px-4 py-3 text-sm font-medium text-amber-200">
+          <div className="rounded-lg border border-amber-500/45 bg-amber-950/30 px-4 py-3 text-base font-medium text-amber-200">
             Deck example uses illustrative booking probabilities. The model&apos;s own estimate for this arm is not yet distinguishable from zero.
           </div>
 
@@ -348,7 +348,7 @@ export const SimulatorPage: React.FC = () => {
                   <p className="text-2xl font-mono font-semibold text-cyan-300">
                     {fmtUsd(a.expected_net_incremental_value)}
                   </p>
-                  <div className="space-y-1 text-xs text-slate-300 pt-2 border-t border-navy-700/60">
+                  <div className="space-y-1 text-sm text-slate-300 pt-2 border-t border-navy-700/60">
                     <div className="flex justify-between">
                       <span className="text-slate-400">
                         P(book | action){isDeckPreset ? " (slide 4)" : ""}
@@ -370,9 +370,9 @@ export const SimulatorPage: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <p className="text-[11px] text-slate-400 pt-1">{a.eligibility_reason}</p>
+                  <p className="text-xs text-slate-400 pt-1">{a.eligibility_reason}</p>
                   {a.action === "proof_flex_slot" && (
-                    <p className="text-[11px] text-amber-200/90 leading-snug">
+                    <p className="text-xs text-amber-200/90 leading-snug">
                       Deck scenario is illustrative; model evidence for this arm is not yet distinguishable from zero (Qini AUQC -3.00 ± 9.39).
                     </p>
                   )}
@@ -411,7 +411,7 @@ export const SimulatorPage: React.FC = () => {
                 ? `Proof + Flexible Slot stays ahead of the discount while contact cost is below ${fmtUsd(contactCutoff)}.`
                 : `At current model probabilities, Proof + Flexible Slot trails the discount even near $0 contact cost (break-even contact cost ${fmtUsd(contactCutoff)}).`;
             return (
-              <Card className="p-4 border-cyan-500/30 bg-navy-900/80 space-y-1 text-sm text-slate-200">
+              <Card className="p-4 border-cyan-500/30 bg-navy-900/80 space-y-1 text-base text-slate-200">
                 <div>{contactText}</div>
                 <div className="text-slate-300">{marginText}</div>
               </Card>

@@ -236,11 +236,11 @@ export const PhaseAPage: React.FC = () => {
   const totalPages = Math.max(1, Math.ceil(playbook.total_tagged / 10));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-[15px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold text-slate-50">Customer KPIs, Contact Timing &amp; Playbook</h1>
-          <p className="text-sm text-amber-300">
+          <h1 className="text-2xl font-semibold text-slate-50">Customer KPIs, Contact Timing &amp; Playbook</h1>
+          <p className="text-base text-amber-300">
             Synthetic data · Demo only — additive views built on existing point-in-time V2 features and cleaned SQLite records.
           </p>
         </div>
@@ -256,10 +256,10 @@ export const PhaseAPage: React.FC = () => {
           <Badge variant="teal">{kpis.label}</Badge>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3 space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-slate-400 uppercase text-[11px]">Wallet Share / Vehicle</span>
+              <span className="text-slate-400 uppercase text-xs">Wallet Share / Vehicle</span>
               <Badge variant="cyan">{kpis.wallet_share.label}</Badge>
             </div>
             <div className="text-base font-mono font-semibold text-cyan-300">
@@ -269,39 +269,39 @@ export const PhaseAPage: React.FC = () => {
               Pooled categories: {kpis.wallet_share.aggregate_ratio_pct}% (
               {fmtInt(kpis.wallet_share.numerator_completed_categories)} / {fmtInt(kpis.wallet_share.denominator_due_categories)})
             </div>
-            <p className="text-[11px] text-slate-400">{kpis.wallet_share.definition}</p>
+            <p className="text-xs text-slate-400">{kpis.wallet_share.definition}</p>
           </div>
 
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3 space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-slate-400 uppercase text-[11px]">Declined-Work Conversion</span>
+              <span className="text-slate-400 uppercase text-xs">Declined-Work Conversion</span>
               <Badge variant="cyan">{kpis.declined_work_conversion.label}</Badge>
             </div>
-            <div className="text-xl font-mono font-semibold text-teal-300">
-              {kpis.declined_work_conversion.conversion_rate_180d_pct}% <span className="text-xs text-slate-400">(180d)</span>
+            <div className="text-2xl font-mono font-semibold text-teal-300">
+              {kpis.declined_work_conversion.conversion_rate_180d_pct}% <span className="text-sm text-slate-400">(180d)</span>
             </div>
             <div className="text-slate-300 font-mono">
               {fmtInt(kpis.declined_work_conversion.converted_180d)} / {fmtInt(kpis.declined_work_conversion.total_declined_lines)} (180d) · {fmtInt(kpis.declined_work_conversion.converted_365d)} ({kpis.declined_work_conversion.conversion_rate_365d_pct}%, 365d)
             </div>
-            <p className="text-[11px] text-slate-400">{kpis.declined_work_conversion.definition}</p>
+            <p className="text-xs text-slate-400">{kpis.declined_work_conversion.definition}</p>
           </div>
 
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3 space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-slate-400 uppercase text-[11px]">Customer Opt-Out Rate</span>
+              <span className="text-slate-400 uppercase text-xs">Customer Opt-Out Rate</span>
               <Badge variant="cyan">{kpis.opt_out_rate.label}</Badge>
             </div>
-            <div className="text-xl font-mono font-semibold text-amber-300">{kpis.opt_out_rate.opt_out_rate_pct}%</div>
+            <div className="text-2xl font-mono font-semibold text-amber-300">{kpis.opt_out_rate.opt_out_rate_pct}%</div>
             <div className="text-slate-300 font-mono">
               {fmtInt(kpis.opt_out_rate.opted_out_customers)} / {fmtInt(kpis.opt_out_rate.denominator_customers)} customers
             </div>
-            <div className="text-[11px] text-amber-300">Per-channel breakdown: {kpis.opt_out_rate.per_channel_breakdown}</div>
-            <p className="text-[11px] text-slate-400">{kpis.opt_out_rate.definition}</p>
+            <div className="text-xs text-amber-300">Per-channel breakdown: {kpis.opt_out_rate.per_channel_breakdown}</div>
+            <p className="text-xs text-slate-400">{kpis.opt_out_rate.definition}</p>
           </div>
 
           <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3 space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-slate-400 uppercase text-[11px]">Satisfaction &amp; Complaints</span>
+              <span className="text-slate-400 uppercase text-xs">Satisfaction &amp; Complaints</span>
               <Badge variant="medium">Pilot Only</Badge>
             </div>
             <div className="text-base font-semibold text-amber-300 mt-1">{kpis.satisfaction_and_complaints.status}</div>
@@ -311,7 +311,7 @@ export const PhaseAPage: React.FC = () => {
         </div>
 
         <div className="table-wrapper">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-sm">
             <thead className="border-b border-navy-600 uppercase text-slate-400">
               <tr>
                 <th className="px-3 py-2">Consent Channel ({kpis.consent_coverage.label})</th>
@@ -336,7 +336,7 @@ export const PhaseAPage: React.FC = () => {
             </tbody>
           </table>
         </div>
-        <p className="text-[11px] text-slate-400">
+        <p className="text-xs text-slate-400">
           Note: Wallet share is calculated per vehicle; the Wallet Gap Analysis page reports states per customer.
         </p>
       </Card>
@@ -348,7 +348,7 @@ export const PhaseAPage: React.FC = () => {
             <h2 className="text-base font-semibold text-slate-100 flex items-center gap-2">
               <Clock className="h-4 w-4 text-cyan-400" /> Contact-Timing View (Days-to-Due &amp; Lag History)
             </h2>
-            <p className="text-xs text-amber-300 mt-0.5">{timing.segment_label}</p>
+            <p className="text-sm text-amber-300 mt-0.5">{timing.segment_label}</p>
           </div>
           <Badge variant={timing.total_reminder_window_pairs === 0 ? "medium" : "cyan"}>
             {timing.total_reminder_window_pairs === 0
@@ -359,7 +359,7 @@ export const PhaseAPage: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-semibold text-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-sm font-semibold text-slate-200">
               <span>Predicted Skip Risk vs. Days-to-Due (-30..+30 Days, Feature Store)</span>
               <Badge variant="medium">Method demo; to be tuned on real reminder logs</Badge>
             </div>
@@ -385,7 +385,7 @@ export const PhaseAPage: React.FC = () => {
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
-                {timing.risk_curve_note && <p className="text-[11px] text-slate-400">{timing.risk_curve_note}</p>}
+                {timing.risk_curve_note && <p className="text-xs text-slate-400">{timing.risk_curve_note}</p>}
               </div>
             ) : timing.total_reminder_window_pairs > 0 ? (
               <div className="h-48">
@@ -407,10 +407,10 @@ export const PhaseAPage: React.FC = () => {
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="text-xs text-amber-300">No days-to-due timing buckets available.</div>
+              <div className="text-sm text-amber-300">No days-to-due timing buckets available.</div>
             )}
             <div className="table-wrapper">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-sm">
                 <thead className="border-b border-navy-600 uppercase text-slate-400">
                   <tr>
                     <th className="px-2 py-1.5">Days-to-Due (-30..+30)</th>
@@ -437,17 +437,17 @@ export const PhaseAPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
-            <p className="text-[11px] text-slate-400">{timing.bucket_note}</p>
+            <p className="text-xs text-slate-400">{timing.bucket_note}</p>
           </div>
 
           <div className="space-y-4">
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-semibold text-slate-200 mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-sm font-semibold text-slate-200 mb-2">
                 <span>Illustrative Contact Window by Uplift Segment ({timing.segment_label})</span>
                 <Badge variant="medium">Method demo; to be tuned on real reminder logs</Badge>
               </div>
               <div className="table-wrapper">
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-left text-sm">
                   <thead className="border-b border-navy-600 uppercase text-slate-400">
                     <tr>
                       <th className="px-2 py-1.5">Segment</th>
@@ -470,12 +470,12 @@ export const PhaseAPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1.5">
+              <p className="text-xs text-slate-400 mt-1.5">
                 Note: Observed reminder-to-booking lag is ~1.5 days across every segment (1.48–1.52 d); the 7–21 day contact windows above are illustrative hypotheses to test during the pilot.
               </p>
             </div>
 
-            <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3 space-y-2 text-xs">
+            <div className="rounded-lg bg-navy-950/70 border border-navy-700/60 p-3 space-y-2 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-slate-200">Per-Customer Reminder-to-Booking Lag Lookup</span>
                 <div className="flex items-center gap-1.5">
@@ -502,7 +502,7 @@ export const PhaseAPage: React.FC = () => {
                     Customer #{timing.customer_timing.customer_id} ({timing.customer_timing.segment}): {timing.customer_timing.note}
                   </div>
                   {timing.customer_timing.best_contact_window && (
-                    <div className="text-cyan-300 font-mono text-[11px]">
+                    <div className="text-cyan-300 font-mono text-xs">
                       Best Contact Window: {timing.customer_timing.best_contact_window}
                     </div>
                   )}
@@ -522,14 +522,14 @@ export const PhaseAPage: React.FC = () => {
             <h2 className="text-base font-semibold text-slate-100 flex items-center gap-2">
               <GitBranch className="h-4 w-4 text-cyan-400" /> Explanatory Signal-to-Action Playbook
             </h2>
-            <p className="text-xs text-amber-300 mt-0.5">
+            <p className="text-sm text-amber-300 mt-0.5">
               {playbook.label} · {playbook.precedence_note}
             </p>
           </div>
           <Badge variant="cyan">{fmtInt(playbook.total_tagged)} tagged customers · heuristic signal tags; low thresholds; not findings</Badge>
         </div>
 
-        <div className="rounded-lg border border-cyan-500/35 bg-cyan-950/20 px-4 py-2.5 text-xs text-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-lg border border-cyan-500/35 bg-cyan-950/20 px-4 py-2.5 text-sm text-slate-200 flex flex-wrap items-center justify-between gap-2">
           <span>
             The table explains the signal; the net-value engine decides. Advisor Call is usually overridden because of cost or missing call consent.
           </span>
@@ -540,15 +540,15 @@ export const PhaseAPage: React.FC = () => {
         </div>
 
         {/* Task 7: Deck Signal -> Build Action Key Mapping Table + Task 6 Likely Elsewhere */}
-        <div className="rounded-lg border border-navy-700/70 bg-navy-950/60 p-3.5 space-y-2.5 text-xs">
+        <div className="rounded-lg border border-navy-700/70 bg-navy-950/60 p-3.5 space-y-2.5 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-slate-200">Deck Signal → Build Action Key Reference</span>
-            <span className="text-[11px] text-amber-200/90">
+            <span className="text-xs text-amber-200/90">
               Note: &ldquo;Manager call&rdquo; is implemented as <code className="text-cyan-300">advisor_call</code>, and &ldquo;Flexible/evening slot&rdquo; as <code className="text-cyan-300">proof_flex_slot</code>.
             </span>
           </div>
           <div className="table-wrapper">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-sm">
               <thead className="border-b border-navy-600 uppercase text-slate-400">
                 <tr>
                   <th className="px-2.5 py-1.5">Deck Signal Row</th>
@@ -577,7 +577,7 @@ export const PhaseAPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 text-xs">
+        <div className="flex flex-wrap gap-2 text-sm">
           <button
             type="button"
             onClick={() => {
@@ -609,7 +609,7 @@ export const PhaseAPage: React.FC = () => {
         </div>
 
         <div className="table-wrapper" tabIndex={0} role="region" aria-label="Signal-to-Action Playbook Table">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-sm">
             <thead className="border-b border-navy-600 uppercase text-slate-400">
               <tr>
                 <th className="px-3 py-2">Customer</th>
@@ -625,7 +625,7 @@ export const PhaseAPage: React.FC = () => {
                 <tr key={item.customer_id} className="hover:bg-navy-800/50">
                   <td className="px-3 py-2">
                     <div className="font-medium text-slate-100">{item.customer_name}</div>
-                    <div className="text-[11px] text-slate-400">#{item.customer_id} · {item.segment}</div>
+                    <div className="text-xs text-slate-400">#{item.customer_id} · {item.segment}</div>
                   </td>
                   <td className="px-3 py-2 font-medium text-cyan-300">{item.supporting_signal}</td>
                   <td className="px-3 py-2 font-mono text-slate-300">{item.evidence}</td>
@@ -642,7 +642,7 @@ export const PhaseAPage: React.FC = () => {
           </table>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="flex items-center justify-between text-sm text-slate-400">
           <span>
             Page {playbook.page} of {totalPages}
           </span>
@@ -674,13 +674,13 @@ export const PhaseAPage: React.FC = () => {
             <h2 className="text-base font-semibold text-slate-100 flex items-center gap-2">
               <Plug className="h-4 w-4 text-cyan-400" /> Lightweight CRM, Batch &amp; Outcome Integrations
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-sm text-slate-400 mt-0.5">
               Additive JSON integration endpoints reading from synthetic V2 stores; outcomes persist to a separate writable SQLite DB (<code className="text-cyan-300">pilot_outcomes.db</code>).
             </p>
           </div>
           <Badge variant="medium">mocked: not connected to a provider</Badge>
         </div>
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 text-xs">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 text-sm">
           {curlExamples.map((ex) => (
             <div key={ex.key} className="rounded-lg border border-navy-700/70 bg-navy-950/75 p-3 space-y-2 flex flex-col justify-between">
               <div className="space-y-1">
@@ -689,26 +689,26 @@ export const PhaseAPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => copyCurl(ex.key, ex.cmd)}
-                    className="inline-flex items-center gap-1 rounded border border-navy-600 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-navy-800"
+                    className="inline-flex items-center gap-1 rounded border border-navy-600 px-2 py-0.5 text-xs text-slate-300 hover:bg-navy-800"
                   >
                     {copiedCurl === ex.key ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                     {copiedCurl === ex.key ? "Copied" : "Copy curl"}
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-400">{ex.desc}</p>
+                <p className="text-xs text-slate-400">{ex.desc}</p>
               </div>
-              <pre className="rounded bg-navy-900/90 p-2 font-mono text-[10px] text-slate-200 overflow-x-auto whitespace-pre-wrap break-all">
+              <pre className="rounded bg-navy-900/90 p-2 font-mono text-xs text-slate-200 overflow-x-auto whitespace-pre-wrap break-all">
                 {ex.cmd}
               </pre>
             </div>
           ))}
         </div>
-        <p className="text-[11px] text-amber-300/90">
+        <p className="text-xs text-amber-300/90">
           Outbound SMS / email sending is mocked: not connected to a provider. Main clean V2 database stays strictly read-only.
         </p>
 
         {/* Compact Simulated Feedback Loop Form */}
-        <div className="rounded-lg border border-cyan-500/30 bg-navy-950/80 p-4 space-y-3 text-xs">
+        <div className="rounded-lg border border-cyan-500/30 bg-navy-950/80 p-4 space-y-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="font-semibold text-cyan-300">Simulated feedback loop</span>
@@ -764,9 +764,9 @@ export const PhaseAPage: React.FC = () => {
               {outcomeSaving ? "Logging..." : "Log simulated outcome"}
             </button>
           </form>
-          {outcomeNotice && <div className="text-emerald-300 font-mono text-[11px]">{outcomeNotice}</div>}
+          {outcomeNotice && <div className="text-emerald-300 font-mono text-xs">{outcomeNotice}</div>}
           {outcomeSummary && (
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-slate-300 border-t border-navy-700/60">
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-300 border-t border-navy-700/60">
               <span>
                 Logged events: <strong className="font-mono text-slate-100">{fmtInt(outcomeSummary.total_logged)}</strong>
               </span>

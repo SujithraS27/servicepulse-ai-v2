@@ -494,3 +494,17 @@ def test_churn_intelligence_model_driver_note():
 
     src = Path("v2/frontend/src/pages/ChurnIntelligencePage.tsx").read_text(encoding="utf-8")
     assert "Warranty status dominates in this synthetic data; wallet and experience features mainly drive the action choice." in src
+
+
+def test_readability_font_step_on_four_pages():
+    from pathlib import Path
+
+    for page in (
+        "RecommendationsPage.tsx",
+        "SimulatorPage.tsx",
+        "PilotDesignPage.tsx",
+        "PhaseAPage.tsx",
+    ):
+        src = Path(f"v2/frontend/src/pages/{page}").read_text(encoding="utf-8")
+        assert "text-[10px]" not in src
+        assert "text-[11px]" not in src
