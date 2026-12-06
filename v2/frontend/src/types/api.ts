@@ -89,6 +89,7 @@ export interface WalletCategoryItem {
   label: string;
   state: string;
   confidence_label: string;
+  confidence_rule?: string | null;
   last_completed_ts: string | null;
   completed_count: number;
   declined_count: number;

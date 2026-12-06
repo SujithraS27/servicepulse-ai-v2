@@ -224,7 +224,8 @@ def test_per_vehicle_six_categories_wallet_panel_matches_logic():
         for w in prof.wallet_gaps:
             assert w.state in allowed
             if w.state == "Potentially serviced elsewhere":
-                assert w.confidence_label == "Low"
+                assert w.confidence_label in {"Low", "Medium", "High"}
+                assert w.confidence_rule
     finally:
         db.close()
 
@@ -378,3 +379,29 @@ def test_rule_based_decision_source_sort_diversity_and_reminder_fallback_count()
     assert all(it["decision_source"] == "Selected by: Rule-based table" for it in q_rb["items"])
     distinct_top_actions = {it["recommended_action"] for it in q_rb["items"]}
     assert len(distinct_top_actions) >= 3
+
+
+def test_wallet_gap_confidence_varies_across_low_medium_high():
+    wg = get_wallet_gap_summary()
+    assert wg["total_customers"] == 25_000
+    saw_high = False
+    saw_med = False
+    saw_low = False
+    for c in wg["categories"]:
+        state_sum = (
+            c["completed_with_dealership"]
+            + c["declined"]
+            + c["potentially_serviced_elsewhere"]
+            + c["never_offered"]
+            + c["unknown"]
+        )
+        assert state_sum == 25_000
+        cc = c["confidence_counts"]
+        assert cc["High"] + cc["Medium"] + cc["Low"] == c["potentially_serviced_elsewhere"]
+        if cc["High"] > 0:
+            saw_high = True
+        if cc["Medium"] > 0:
+            saw_med = True
+        if cc["Low"] > 0:
+            saw_low = True
+    assert saw_high and saw_med and saw_low

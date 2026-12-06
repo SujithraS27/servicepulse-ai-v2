@@ -19,6 +19,8 @@ interface WalletGapSummary {
     unknown: number;
     gap_rate: number;
     confidence_label: string;
+    confidence_counts?: { High: number; Medium: number; Low: number };
+    confidence_rule?: string;
   }[];
 }
 
@@ -86,9 +88,14 @@ export const WalletGapPage: React.FC = () => {
                 <span className="text-slate-400">Declined</span>
                 <p className="font-mono text-rose-300">{fmtInt(cat.declined)}</p>
               </div>
-              <div className="rounded bg-navy-950/70 p-2">
+              <div className="rounded bg-navy-950/70 p-2" title={cat.confidence_rule}>
                 <span className="text-slate-400">Possibly serviced elsewhere (inferred)</span>
                 <p className="font-mono text-amber-300">{fmtInt(cat.potentially_serviced_elsewhere)}</p>
+                {cat.confidence_counts && (
+                  <p className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                    High {fmtInt(cat.confidence_counts.High)} · Med {fmtInt(cat.confidence_counts.Medium)} · Low {fmtInt(cat.confidence_counts.Low)}
+                  </p>
+                )}
               </div>
               <div className="rounded bg-navy-950/70 p-2">
                 <span className="text-slate-400">Never Offered / Unknown</span>
@@ -97,8 +104,8 @@ export const WalletGapPage: React.FC = () => {
                 </p>
               </div>
             </div>
-            <p className="text-[11px] text-slate-400">
-              Elsewhere inference confidence: <span className="font-semibold text-amber-300">{cat.confidence_label}</span>
+            <p className="text-[11px] text-slate-400" title={cat.confidence_rule}>
+              Modal confidence: <span className="font-semibold text-amber-300">{cat.confidence_label}</span>
               {" · "}Sum: {fmtInt(cat.completed_with_dealership + cat.declined + cat.potentially_serviced_elsewhere + cat.never_offered + cat.unknown)}
             </p>
           </Card>

@@ -397,8 +397,27 @@ export const CustomerIntelligencePage: React.FC = () => {
                         ? `Possibly serviced elsewhere (inferred, ${w.confidence_label} confidence)`
                         : st;
                       return (
-                        <div key={w.category} className={`rounded-lg border p-2.5 space-y-1 ${boxCls}`}>
-                          <div className="font-semibold text-slate-100">{w.label}</div>
+                        <div
+                          key={w.category}
+                          title={w.confidence_rule ?? undefined}
+                          className={`rounded-lg border p-2.5 space-y-1 ${boxCls}`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-semibold text-slate-100">{w.label}</span>
+                            {isElsewhere && (
+                              <Badge
+                                variant={
+                                  w.confidence_label === "High"
+                                    ? "cyan"
+                                    : w.confidence_label === "Medium"
+                                    ? "medium"
+                                    : "muted"
+                                }
+                              >
+                                {w.confidence_label}
+                              </Badge>
+                            )}
+                          </div>
                           <div className="text-[11px] leading-snug">{displayState}</div>
                           <div className="text-[10px] text-slate-400 font-mono">
                             {w.last_completed_ts ? `Last: ${w.last_completed_ts}` : "No recent completion"} · {w.completed_count} done / {w.declined_count} dec
@@ -409,7 +428,7 @@ export const CustomerIntelligencePage: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-[10px] text-slate-400 border-t border-navy-800/80">
                     <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-teal-500/70 inline-block" /> Teal = Done with us</span>
-                    <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border border-dashed border-amber-400 inline-block" /> Dashed amber = Possibly elsewhere (inferred, Low confidence)</span>
+                    <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border border-dashed border-amber-400 inline-block" /> Dashed amber = Possibly elsewhere (inferred, hover for confidence rule)</span>
                     <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-rose-500/70 inline-block" /> Rose = Declined</span>
                     <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-slate-600 inline-block" /> Grey = Never offered / Unknown</span>
                   </div>

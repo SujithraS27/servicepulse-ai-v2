@@ -332,6 +332,29 @@ def list_customers(
     return {"total": total, "page": page, "page_size": page_size, "items": items}
 
 
+def classify_elsewhere_confidence(
+    comp_cnt: int,
+    days_since_cat: Optional[float],
+    month_thresh: int,
+) -> tuple[str, str]:
+    """Compute per-customer, per-category confidence level and tooltip rule from prior category history only."""
+    win_days = int(round(month_thresh * 30.4375))
+    if comp_cnt >= 2 or (comp_cnt == 1 and days_since_cat is not None and not pd.isna(days_since_cat) and float(days_since_cat) <= 2 * win_days):
+        return (
+            "High",
+            f"High confidence: completed this category here on prior {month_thresh}mo cycle (n={comp_cnt}), then missed current due interval.",
+        )
+    if comp_cnt == 1:
+        return (
+            "Medium",
+            f"Medium confidence: partial category history at our dealership (1 older completion > {2 * month_thresh}mo ago).",
+        )
+    return (
+        "Low",
+        "Low confidence: vehicle is due by age/mileage with zero prior completions for this category at our dealership.",
+    )
+
+
 def get_customer_detail(customer_id: int, db: Session) -> Optional[Dict[str, Any]]:
     store = get_customer_store()
     idx = store.by_cid.get(int(customer_id))
@@ -443,8 +466,9 @@ def get_customer_detail(customer_id: int, db: Session) -> Optional[Dict[str, Any
         mile_thresh, month_thresh = CATEGORY_DUE_INTERVALS[cat]
 
         within_interval = False
+        days_since_cat: Optional[float] = None
         if comp_cnt > 0 and last_ts is not None:
-            days_since_cat = (obs_dt - pd.to_datetime(last_ts)).days
+            days_since_cat = float((obs_dt - pd.to_datetime(last_ts)).days)
             within_interval = days_since_cat <= int(round(month_thresh * 30.4375))
 
         is_due = False
@@ -453,27 +477,33 @@ def get_customer_detail(customer_id: int, db: Session) -> Optional[Dict[str, Any
         if mile_thresh is not None and odo is not None and odo >= mile_thresh:
             is_due = True
 
+        conf_rule: Optional[str] = None
         if within_interval:
             state = "Completed with dealership"
             conf_label = "Observed"
+            conf_rule = "Observed: completed with dealership within due interval."
         elif decl_cnt > 0:
             state = "Declined"
             conf_label = "Observed"
+            conf_rule = "Observed: declined service line recorded on dealership RO."
         elif veh_age is None and odo is None:
             state = "Unknown"
             conf_label = "N/A"
+            conf_rule = "Unknown: vehicle age and odometer unavailable."
         elif is_due:
             state = "Potentially serviced elsewhere"
-            conf_label = "Low"
+            conf_label, conf_rule = classify_elsewhere_confidence(comp_cnt, days_since_cat, month_thresh)
         else:
             state = "Never offered"
             conf_label = "N/A"
+            conf_rule = "Not yet due by category age/mileage interval."
 
         wallet_gaps.append({
             "category": cat,
             "label": CATEGORY_LABELS.get(cat, cat),
             "state": state,
             "confidence_label": conf_label,
+            "confidence_rule": conf_rule,
             "last_completed_ts": None if last_ts is None else str(last_ts)[:10],
             "completed_count": comp_cnt,
             "declined_count": decl_cnt,

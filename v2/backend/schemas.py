@@ -97,7 +97,8 @@ class WalletCategoryItem(BaseModel):
     category: str
     label: str
     state: str  # Completed with dealership | Declined | Never offered | Potentially serviced elsewhere | Unknown
-    confidence_label: str = "N/A"  # Observed | Low | N/A
+    confidence_label: str = "N/A"  # Observed | Low | Medium | High | N/A
+    confidence_rule: Optional[str] = None
     last_completed_ts: Optional[str] = None
     completed_count: int = 0
     declined_count: int = 0

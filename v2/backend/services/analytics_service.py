@@ -188,17 +188,21 @@ def get_executive_overview() -> Dict[str, Any]:
             advisor_counts[ck] = advisor_counts.get(ck, 0) + 1
 
         cid = int(r["customer_id"])
-        gap_cat = next((CATEGORY_LABELS[c] for c in SERVICE_CATEGORIES if int(r.get(f"cat_gap_{c}") or 0) == 1), "Due interval review")
+        top_cat_key = next((c for c in SERVICE_CATEGORIES if int(r.get(f"cat_gap_{c}") or 0) == 1), None)
+        gap_cat = CATEGORY_LABELS[top_cat_key] if top_cat_key else "Due interval review"
         nv_val = 0.0 if cap_reason is not None else round(float(r["estimated_incremental_net_value"]), 2)
         sig = sig_map.get(cid)
         seg = str(r["segment"])
+        # Derive per-customer gap inference confidence when customer has prior history metadata in store
+        hist_freq = float(r.get("service_frequency_12m") or 0.0)
+        gap_conf = "High" if hist_freq >= 2.0 else ("Medium" if hist_freq >= 1.0 else "Low")
         reason = (
             cap_reason
             if cap_reason is not None
             else (
-                f"{sig['supporting_signal']} · {seg} (${nv_val:.2f} NV)"
+                f"{sig['supporting_signal']} · {seg} (${nv_val:.2f} NV · {gap_conf} history conf.)"
                 if sig
-                else f"{seg} · Net Value ${nv_val:.2f} (uplift engine)"
+                else f"{seg} · Net Value ${nv_val:.2f} ({gap_conf} history conf.)"
             )
         )
         todays_worklist.append({
@@ -208,6 +212,7 @@ def get_executive_overview() -> Dict[str, Any]:
             "risk_category": str(r["risk_category"]),
             "churn_probability": round(float(r["churn_prob"]), 4),
             "wallet_gap_category": gap_cat,
+            "wallet_gap_confidence": gap_conf,
             "recommended_action": eff_act,
             "display_action": ACTION_DISPLAY_NAMES.get(eff_act, eff_act),
             "frequency_cap_blocked": cap_reason is not None,
@@ -364,6 +369,15 @@ def get_wallet_gap_summary() -> Dict[str, Any]:
         n_nev = int(never_off.sum())
         assert n_comp + n_decl + n_unk + n_pot + n_nev == n_cust
 
+        win_days = int(round(month_thresh * 30.4375))
+        conf_high = pot_else & ((comp_cnt >= 2) | ((comp_cnt == 1) & (~np.isnan(days_since)) & (days_since <= 2 * win_days)))
+        conf_med = pot_else & (~conf_high) & (comp_cnt >= 1)
+        conf_low = pot_else & (comp_cnt == 0)
+        n_hi = int(conf_high.sum())
+        n_med = int(conf_med.sum())
+        n_lo = int(conf_low.sum())
+        assert n_hi + n_med + n_lo == n_pot
+
         categories.append({
             "category": cat,
             "label": CATEGORY_LABELS[cat],
@@ -375,7 +389,9 @@ def get_wallet_gap_summary() -> Dict[str, Any]:
             "never_offered": n_nev,
             "unknown": n_unk,
             "gap_rate": round((n_decl + n_pot) / max(1, n_cust), 4),
-            "confidence_label": "Low" if n_pot > 0 else "N/A",
+            "confidence_label": "Low" if n_lo >= max(n_hi, n_med) else ("High" if n_hi >= n_med else "Medium"),
+            "confidence_counts": {"High": n_hi, "Medium": n_med, "Low": n_lo},
+            "confidence_rule": "High: repeat/recent category completion then missed interval; Medium: 1 older completion; Low: no prior category history.",
         })
 
     return {
@@ -383,8 +399,8 @@ def get_wallet_gap_summary() -> Dict[str, Any]:
         "categories": categories,
         "inference_note": (
             "States are mutually exclusive and sum to total_customers using category-specific mileage/time intervals "
-            "and per-category declined service lines. 'Potentially serviced elsewhere' carries Low confidence and "
-            "never claims definitive proof of a competitor visit."
+            "and per-category declined service lines. 'Possibly serviced elsewhere' varies Low/Medium/High by prior category history "
+            "and never claims definitive proof of a competitor visit."
         ),
     }
 
