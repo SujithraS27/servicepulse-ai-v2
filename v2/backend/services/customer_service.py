@@ -215,6 +215,28 @@ class CustomerIndexStore:
         for act_k, vals in tmp_nv_by_action.items():
             merged[f"nv_{act_k}"] = np.round(vals, 2)
 
+        # Precompute per-customer best contact window = due_date - customer mean_response_delay_days (dealership median fallback)
+        lag_series = merged["mean_response_delay_days"]
+        global_lag_med = float(lag_series.dropna().median()) if lag_series.notna().any() else 1.5
+        dealer_lag_medians = {
+            int(k): float(v) if not pd.isna(v) else global_lag_med
+            for k, v in merged.groupby("dealership_id")["mean_response_delay_days"].median().to_dict().items()
+        }
+        has_cust_lag = lag_series.notna().to_numpy()
+        fallback_lags = merged["dealership_id"].astype(int).map(dealer_lag_medians).fillna(global_lag_med).to_numpy(dtype=float)
+        raw_lags = np.where(has_cust_lag, lag_series.fillna(0.0).to_numpy(dtype=float), fallback_lags)
+        due_dt = pd.to_datetime(merged["due_date"])
+        send_dt = (due_dt - pd.to_timedelta(np.round(raw_lags).astype(int), unit="D")).dt.strftime("%Y-%m-%d").to_numpy()
+        lag_sources = np.where(has_cust_lag, "customer_lag", "dealership_median")
+        merged["best_contact_date"] = send_dt
+        merged["best_contact_lag_days"] = np.round(raw_lags, 2)
+        merged["best_contact_lag_source"] = lag_sources
+        merged["best_contact_window"] = [
+            f"{sd} (due_date - {lg:.1f}d; {src})"
+            for sd, lg, src in zip(send_dt, np.round(raw_lags, 2), lag_sources)
+        ]
+
+        self.dealership_lag_medians = dealer_lag_medians
         self.df = merged
         self.by_cid = {int(cid): idx for idx, cid in enumerate(merged["customer_id"].to_numpy())}
         self.is_loaded = True
@@ -390,6 +412,11 @@ def get_customer_detail(customer_id: int, db: Session) -> Optional[Dict[str, Any
             "category": str(row["category"]),
             "description": str(row["description"] or CATEGORY_LABELS.get(str(row["category"]), str(row["category"]))),
             "quoted_price": round(float(row["quoted_price"] or 0.0), 2),
+            "inspection_photo_url": (
+                f"/api/v2/demo/inspection-photo/{str(row['category'])}.svg"
+                if str(row["category"]) in CATEGORY_LABELS
+                else None
+            ),
         }
         for row in declined_rows
     ]
@@ -511,14 +538,29 @@ def get_customer_detail(customer_id: int, db: Session) -> Optional[Dict[str, Any
             "simulated_label": "Simulated estimate (synthetic V2 policy model)",
         },
         "action_comparisons": comps,
-        "playbook_signal": _build_customer_playbook_context(r, len(declined_jobs) > 0),
+        "best_contact_window": {
+            "recommended_send_date": str(r["best_contact_date"]),
+            "due_date": str(r["due_date"])[:10],
+            "response_delay_days": round(float(r["best_contact_lag_days"]), 2),
+            "source": str(r["best_contact_lag_source"]),
+            "label": str(r["best_contact_window"]),
+            "simulated_note": "Synthetic V2 method illustration; not a live dealer send schedule.",
+        },
+        "wallet_gap_likely_elsewhere": [
+            w["label"] for w in wallet_gaps if w["state"] == "Potentially serviced elsewhere"
+        ],
+        "playbook_signal": _build_customer_playbook_context(r, declined_jobs, wallet_gaps),
         "service_history": service_history,
         "declined_jobs": declined_jobs,
         "wallet_gaps": wallet_gaps,
     }
 
 
-def _build_customer_playbook_context(row: pd.Series, has_declined_jobs: bool) -> Dict[str, Any]:
+def _build_customer_playbook_context(
+    row: pd.Series,
+    declined_jobs: List[Dict[str, Any]],
+    wallet_gaps: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
     """Attach explanatory signal-to-action mapping without altering Net-Value selection."""
     from v2.backend.services.phase_a_service import (
         SIGNAL_DEFINITIONS,
@@ -526,7 +568,12 @@ def _build_customer_playbook_context(row: pd.Series, has_declined_jobs: bool) ->
         evaluate_row_playbook_signal,
     )
 
-    sig = evaluate_row_playbook_signal(row)
+    has_declined_jobs = len(declined_jobs) > 0
+    first_photo_url = next((d.get("inspection_photo_url") for d in declined_jobs if d.get("inspection_photo_url")), None)
+    elsewhere_labels = [
+        w["label"] for w in (wallet_gaps or []) if w.get("state") == "Potentially serviced elsewhere"
+    ]
+    sig = evaluate_row_playbook_signal(row, likely_elsewhere_cats=", ".join(elsewhere_labels) if elsewhere_labels else None)
     by_key = {d["signal_key"]: d for d in SIGNAL_DEFINITIONS}
     if sig is None:
         return {
@@ -537,8 +584,9 @@ def _build_customer_playbook_context(row: pd.Series, has_declined_jobs: bool) ->
             "playbook_action": None,
             "associated_action": "Guided solely by 5-arm T-learner Net Value & guardrails",
             "precedence_reason": None,
+            "inspection_photo_url": first_photo_url,
             "inspection_photo_note": (
-                "Inspection photos roadmap placeholder: synthetic V2 DB stores declined service lines without photo attachments."
+                "Demo placeholder inspection image by category; Discount/Reminder fallback applies when no real DMS photo exists."
                 if has_declined_jobs
                 else None
             ),
@@ -555,8 +603,9 @@ def _build_customer_playbook_context(row: pd.Series, has_declined_jobs: bool) ->
             "associated_action", ACTION_DISPLAY_NAMES.get(sig["playbook_action"], sig["playbook_action"])
         ),
         "precedence_reason": precedence_reason,
+        "inspection_photo_url": first_photo_url,
         "inspection_photo_note": (
-            "Inspection photos roadmap placeholder: no inspection photos stored in synthetic V2 DB; runtime uses Discount/Reminder fallback."
+            "Demo placeholder inspection image by category; Discount/Reminder fallback applies when no real DMS photo exists."
             if (has_declined_jobs or sig["signal_key"] == "declined_job_still_due")
             else None
         ),

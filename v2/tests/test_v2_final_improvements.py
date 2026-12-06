@@ -11,9 +11,15 @@ from v2.backend.services.analytics_service import (
     get_wallet_gap_summary,
 )
 from v2.backend.services.customer_service import get_customer_store
+from v2.backend.services.integrations_service import (
+    list_worklist_tasks,
+    record_outcome_and_evaluate,
+    score_batch,
+)
 from v2.backend.services.model_service import classify_risk
-from v2.backend.services.phase_a_service import get_phase_a_playbook
+from v2.backend.services.phase_a_service import get_phase_a_contact_timing, get_phase_a_playbook
 from v2.backend.services.pilot_service import get_pilot_design_summary
+from v2.backend.routers.analytics import demo_inspection_photo
 
 
 def test_risk_band_deck_thresholds_boundary_and_counts():
@@ -93,3 +99,66 @@ def test_pilot_design_benchmarks_include_single_dealership_mde():
     assert bench["per_dealership_n"] == 5000
     assert bench["plus_3pp"]["total_n"] == 22224
     assert 6.0 <= bench["single_dealer_achievable_mde_pp"] <= 6.8
+
+
+def test_overview_skip_rate_and_declined_photo_placeholder():
+    ov = get_executive_overview()
+    assert 0.65 <= ov["kpis"]["simulated_skip_rate"] <= 0.75
+
+    pb = get_phase_a_playbook(signal="declined_job_still_due", page=1, page_size=5)
+    cid = pb["items"][0]["customer_id"]
+    db = SessionLocal()
+    try:
+        prof = get_customer_profile(customer_id=cid, db=db)
+        assert prof.best_contact_window is not None
+        assert prof.best_contact_window["recommended_send_date"]
+        if prof.declined_jobs:
+            url = prof.declined_jobs[0].inspection_photo_url
+            assert url is not None and url.startswith("/api/v2/demo/inspection-photo/")
+    finally:
+        db.close()
+
+    svg_resp = demo_inspection_photo("brakes")
+    assert svg_resp.status_code == 200
+    assert "DEMO PLACEHOLDER" in svg_resp.body.decode("utf-8")
+
+
+def test_integrations_batch_crm_tasks_and_writable_outcomes(tmp_path):
+    batch_by_ids = score_batch(customer_ids=[2312, 10])
+    assert batch_by_ids["count"] == 2
+    assert batch_by_ids["provider_status"] == "mocked: not connected to a provider"
+
+    batch_due = score_batch(due_within_days=14, limit=5)
+    assert batch_due["count"] > 0
+
+    tasks = list_worklist_tasks(page=1, page_size=20)
+    assert tasks["total"] > 0
+    assert tasks["provider_status"] == "mocked: not connected to a provider"
+    sample = tasks["items"][0]
+    for key in ("task_id", "customer_id", "action", "due_date", "channel", "reason", "assigned_role"):
+        assert key in sample
+    assert any(it["assigned_role"] == "manager" for it in tasks["items"])
+
+    out_db = tmp_path / "pilot_outcomes_test.db"
+    r1 = record_outcome_and_evaluate(
+        customer_id=2312, action="proof_flex_slot", outcome="completed", ts="2025-06-20T12:00:00Z", outcomes_db_path=out_db
+    )
+    r2 = record_outcome_and_evaluate(
+        customer_id=10, action="reminder", outcome="no_response", ts="2025-06-21T12:00:00Z", outcomes_db_path=out_db
+    )
+    assert r1 is not None and r1["recorded"] is True and r1["main_db_read_only"] is True
+    assert r2 is not None and r2["closed_loop_evaluation"]["total_logged"] == 2
+    assert r2["closed_loop_evaluation"]["holdout_comparison"] is not None
+
+
+def test_contact_timing_risk_curve_and_likely_elsewhere_playbook():
+    timing = get_phase_a_contact_timing(customer_id=2312)
+    curve = timing.get("risk_curve_by_days_to_due") or []
+    assert len(curve) == 6
+    assert all(b["sample_size"] > 0 and b["predicted_skip_risk_pct"] is not None for b in curve)
+    assert timing["customer_timing"]["best_contact_window"] != ""
+
+    pb = get_phase_a_playbook(signal="likely_serviced_elsewhere", page=1, page_size=10)
+    assert pb["total_tagged"] > 0
+    assert pb["items"][0]["playbook_action"] == "proof_flex_slot"
+    assert "not an accusation" in pb["items"][0]["evidence"]

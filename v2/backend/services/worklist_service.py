@@ -89,16 +89,12 @@ def _load_never_offered_map() -> Dict[int, str]:
     return out
 
 
-def get_recommendations_worklist_csv(
+def iter_eligible_worklist_rows(
     action: Optional[str] = None,
     risk_category: Optional[str] = None,
     segment: Optional[str] = None,
-) -> str:
-    """Build RFC-4180 CSV worklist for eligible, consent-compliant contact actions only.
-
-    Daily advisor capacity (20/day/dealership-date) is enforced across the full Net-Value-sorted
-    queue before optional filter slicing so filtered exports never bypass capacity limits.
-    """
+) -> List[Dict[str, object]]:
+    """Collect eligible, consent-compliant outreach rows honoring 20/day advisor capacity globally."""
     store = get_customer_store()
     df = store.df.sort_values("estimated_incremental_net_value", ascending=False, kind="mergesort")
 
@@ -109,23 +105,9 @@ def get_recommendations_worklist_csv(
     risk_filter = risk_category.strip().lower() if risk_category and risk_category.strip().lower() != "all" else None
     segment_filter = segment.strip().lower() if segment and segment.strip().lower() != "all" else None
 
-    buf = io.StringIO()
-    writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow([
-        "customer_id",
-        "vehicle_id",
-        "segment",
-        "risk_category",
-        "action",
-        "consent_channels",
-        "simulated_net_value",
-        "eligibility_status",
-        "never_offered_manager_review",
-    ])
-
+    rows: List[Dict[str, object]] = []
     for _, r in df.iterrows():
         act = str(r["recommended_action"])
-        # Exclude non-contact actions and Sleeping Dogs
         if act == "none" or act not in ACTIONS:
             continue
         seg = str(r["segment"])
@@ -143,14 +125,12 @@ def get_recommendations_worklist_csv(
         if not consent_channels:
             continue
 
-        # Re-verify action eligibility under canonical consent & Sleeping Dog rules
         p_b_map = {a: float(r[f"p_book_{a}"]) for a in ACTIONS}
         _, comps = evaluate_customer_actions(p_b_map, sms_c, email_c, call_c, opt_o, is_sleeping_dog=False)
         comp = next((c for c in comps if c["action"] == act), None)
         if comp is None or not bool(comp["eligible"]):
             continue
 
-        # Enforce 20-call/day per-dealership capacity cap for advisor_call globally
         if act == "advisor_call":
             cap_key = (int(r["dealership_id"]), str(r["observation_date"]))
             if advisor_counts[cap_key] >= ADVISOR_DAILY_CAPACITY:
@@ -173,17 +153,67 @@ def get_recommendations_worklist_csv(
             if act == "advisor_call"
             else "Eligible (Consent & guardrail verified)"
         )
-        review_tag = never_map.get(cid, "")
-        writer.writerow([
-            cid,
-            vid,
-            seg,
-            risk_cat,
-            act,
-            consent_channels,
-            f"{sim_nv:.2f}",
-            eligibility_status,
-            review_tag,
-        ])
+        pref_enc = int(r.get("preferred_channel_encoded", 0) or 0)
+        pref_map = {1: "SMS", 2: "Email", 3: "Call"}
+        primary_ch = pref_map.get(pref_enc)
+        if primary_ch not in consent_channels:
+            primary_ch = consent_channels.split(", ")[0]
+        if act == "advisor_call":
+            primary_ch = "Call"
 
+        rows.append({
+            "customer_id": cid,
+            "vehicle_id": vid,
+            "segment": seg,
+            "risk_category": risk_cat,
+            "action": act,
+            "due_date": str(r["due_date"])[:10],
+            "consent_channels": consent_channels,
+            "primary_channel": primary_ch,
+            "simulated_net_value": sim_nv,
+            "eligibility_status": eligibility_status,
+            "never_offered_manager_review": never_map.get(cid, ""),
+            "best_contact_window": str(r.get("best_contact_window", "")),
+        })
+    return rows
+
+
+def get_recommendations_worklist_csv(
+    action: Optional[str] = None,
+    risk_category: Optional[str] = None,
+    segment: Optional[str] = None,
+) -> str:
+    """Build RFC-4180 CSV worklist for eligible, consent-compliant contact actions only.
+
+    Daily advisor capacity (20/day/dealership-date) is enforced across the full Net-Value-sorted
+    queue before optional filter slicing so filtered exports never bypass capacity limits.
+    """
+    rows = iter_eligible_worklist_rows(action=action, risk_category=risk_category, segment=segment)
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow([
+        "customer_id",
+        "vehicle_id",
+        "segment",
+        "risk_category",
+        "action",
+        "consent_channels",
+        "simulated_net_value",
+        "eligibility_status",
+        "never_offered_manager_review",
+        "best_contact_window",
+    ])
+    for row in rows:
+        writer.writerow([
+            row["customer_id"],
+            row["vehicle_id"],
+            row["segment"],
+            row["risk_category"],
+            row["action"],
+            row["consent_channels"],
+            f"{float(row['simulated_net_value']):.2f}",
+            row["eligibility_status"],
+            row["never_offered_manager_review"],
+            row["best_contact_window"],
+        ])
     return buf.getvalue()

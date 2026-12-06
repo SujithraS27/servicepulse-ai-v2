@@ -258,7 +258,7 @@ export const SimulatorPage: React.FC = () => {
             <p className="mt-2 font-mono text-xs text-slate-400">Formula: {res.formula}</p>
             {isDeckPreset && (
               <p className="mt-1.5 text-xs text-amber-200/90">
-                Using illustrative booking probabilities from deck slide 4 (Reminder 35%, Proof+Slot 52%, Discount 58%) plus Advisor Call (48%, extra illustrative value); adjust Margin, $25 discount, and Attendance above to recompute net value live.
+                Using illustrative booking probabilities from deck slide 4 (Reminder 35%, Proof+Slot 52%, Discount 58%) plus Advisor Call (48%, extra illustrative value); adjust Margin, $25 discount, and Attendance above to recompute net value live. Deck scenario is illustrative; model evidence for this arm is not yet distinguishable from zero.
               </p>
             )}
           </Card>
@@ -268,9 +268,12 @@ export const SimulatorPage: React.FC = () => {
               const isSel = a.action === res.selected_action;
               return (
                 <Card key={a.action} className={`p-4 space-y-2 ${isSel ? "border-cyan-400 bg-navy-800/90" : ""}`}>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-1.5">
                     <h3 className="font-semibold text-slate-100">{a.display_action}</h3>
-                    <Badge variant={a.eligible ? "teal" : "high"}>{a.eligible ? "Eligible" : "Blocked"}</Badge>
+                    <div className="flex items-center gap-1">
+                      {a.action === "proof_flex_slot" && <Badge variant="medium">Provisional</Badge>}
+                      <Badge variant={a.eligible ? "teal" : "high"}>{a.eligible ? "Eligible" : "Blocked"}</Badge>
+                    </div>
                   </div>
                   <p className="text-2xl font-mono font-semibold text-cyan-300">
                     {fmtUsd(a.expected_net_incremental_value)}
@@ -298,6 +301,11 @@ export const SimulatorPage: React.FC = () => {
                     </div>
                   </div>
                   <p className="text-[11px] text-slate-400 pt-1">{a.eligibility_reason}</p>
+                  {a.action === "proof_flex_slot" && (
+                    <p className="text-[11px] text-amber-200/90 leading-snug">
+                      Deck scenario is illustrative; model evidence for this arm is not yet distinguishable from zero (Qini AUQC -3.00 ± 9.39).
+                    </p>
+                  )}
                 </Card>
               );
             })}

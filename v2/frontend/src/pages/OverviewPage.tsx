@@ -27,6 +27,7 @@ interface OverviewData {
     potential_recoverable_revenue: number;
     simulated_won_back_customers: number;
     service_completion_rate: number;
+    simulated_skip_rate?: number;
   };
   churn_risk_distribution: { bin: string; count: number }[];
   monthly_churn_trends: { month: string; windows: number; observed_skip_rate: number; predicted_risk: number }[];
@@ -61,6 +62,7 @@ export const OverviewPage: React.FC = () => {
   if (!data) return <LoadingState message="Loading executive overview..." />;
 
   const { kpis } = data;
+  const skipRatePct = ((kpis.simulated_skip_rate ?? 0.6917) * 100).toFixed(1);
 
   return (
     <div className="space-y-6">
@@ -70,6 +72,23 @@ export const OverviewPage: React.FC = () => {
           <p className="text-sm text-slate-400">{data.simulated_disclaimer}</p>
         </div>
       </div>
+
+      {/* Prominent Skip-Rate Realism Card (Task 1) */}
+      <Card className="p-4 border-amber-500/40 bg-amber-950/20">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="space-y-1">
+            <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+              Skip-Rate Realism &amp; Deck Calibration Note
+            </div>
+            <p className="text-sm text-slate-100 font-medium">
+              Simulated skip rate is {skipRatePct}% vs the deck&apos;s illustrative 20% flagged; deck figures are targets, not outputs.
+            </p>
+            <p className="text-xs text-slate-300">
+              Tier breakdown under the deck&apos;s 30/65 thresholds reflects this ~{skipRatePct}% synthetic skip base rate (66.6% High &gt;65%, 33.2% Medium 30–65%, 0.2% Low &lt;30%); real dealership risk bands must be recalibrated in the pilot.
+            </p>
+          </div>
+        </div>
+      </Card>
 
       {/* 6 KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">

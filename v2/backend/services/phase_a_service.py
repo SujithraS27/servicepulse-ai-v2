@@ -6,6 +6,7 @@ Never modifies model predictions, recommendation decisions, or existing API endp
 
 from __future__ import annotations
 
+from collections import defaultdict
 import sqlite3
 from functools import lru_cache
 from typing import Any, Dict, List, Optional
@@ -14,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from v2.backend.config import DB_PATH
-from v2.backend.services.customer_service import CATEGORY_DUE_INTERVALS, get_customer_store
+from v2.backend.services.customer_service import CATEGORY_DUE_INTERVALS, CATEGORY_LABELS, get_customer_store
 from v2.backend.services.model_service import ACTION_DISPLAY_NAMES
 from v2.config import SERVICE_CATEGORIES
 
@@ -265,6 +266,29 @@ def _compute_timing_base_for_db(db_path_str: str) -> Dict[str, Any]:
 
     store = get_customer_store()
     df = store.df
+
+    # Feature-store predicted skip risk vs days_to_due (180d standard cadence - days_since_last_service) in [-30, +30]
+    dtd_feat = 180.0 - df["days_since_last_service"].to_numpy(dtype=float)
+    curve_defs = [
+        ("-30 to -21d", -30, -21),
+        ("-20 to -11d", -20, -11),
+        ("-10 to -1d", -10, -1),
+        ("0 to +10d", 0, 10),
+        ("+11 to +20d", 11, 20),
+        ("+21 to +30d", 21, 30),
+    ]
+    risk_curve_by_days_to_due = []
+    for lbl, lo, hi in curve_defs:
+        mask = (~np.isnan(dtd_feat)) & (dtd_feat >= lo) & (dtd_feat <= hi)
+        cnt = int(mask.sum())
+        risk_curve_by_days_to_due.append({
+            "bucket": lbl,
+            "sample_size": cnt,
+            "predicted_skip_risk_pct": round(100.0 * float(df.loc[mask, "churn_prob"].mean()), 2) if cnt > 0 else None,
+            "observed_skip_rate_pct": round(100.0 * float(df.loc[mask, "skip"].mean()), 2) if cnt > 0 else None,
+            "status": SYNTHETIC_LABEL if cnt > 0 else PILOT_NOT_MEASURED,
+        })
+
     illustrative_windows = {
         "Persuadables": "14–21 days before due (planned/illustrative; early enough for flexible slot/offer response)",
         "Sure Things": "7–14 days before due (planned/illustrative; standard service reminder)",
@@ -296,6 +320,8 @@ def _compute_timing_base_for_db(db_path_str: str) -> Dict[str, Any]:
 
     return {
         "population_buckets": buckets,
+        "risk_curve_by_days_to_due": risk_curve_by_days_to_due,
+        "risk_curve_note": "Computed from point-in-time feature store (180d service cadence minus days_since_last_service across -30..+30 days).",
         "total_reminder_window_pairs": int(len(dtd_df)),
         "population_timing_available": bool(has_timing_tables),
         "bucket_note": bucket_note,
@@ -324,6 +350,9 @@ def get_phase_a_contact_timing(customer_id: Optional[int] = None, db_path=None) 
                 "segment": str(r["segment"]),
                 "has_verified_lag_feature": bool(has_lag),
                 "mean_response_delay_days": round(float(lag_val), 2) if has_lag else None,
+                "best_contact_window": str(r.get("best_contact_window", "")),
+                "best_contact_date": str(r.get("best_contact_date", "")),
+                "best_contact_source": str(r.get("best_contact_lag_source", "")),
                 "label": CUSTOMER_TIMING_LABEL if has_lag else PILOT_NOT_MEASURED,
                 "note": (
                     f"Prior mean reminder-to-booking lag is {float(lag_val):.1f} days (feature: mean_response_delay_days)."
@@ -390,10 +419,80 @@ SIGNAL_DEFINITIONS: List[Dict[str, str]] = [
         "associated_action": "Re-offer with inspection photos (Roadmap — no inspection photos available; $25 Discount fallback)",
         "deck_note": "Targeted re-offer on declined lines; inspection photos not stored in synthetic V2 DB (roadmap placeholder).",
     },
+    {
+        "signal_key": "likely_serviced_elsewhere",
+        "signal_label": "Potentially serviced elsewhere (Low confidence)",
+        "features": "wallet_gap_state (6–48m intervals)",
+        "rule": "Due category in 'Potentially serviced elsewhere' state (Low confidence inference)",
+        "playbook_action": "proof_flex_slot",
+        "associated_action": "Advisor pre-brief with proof (no accusation)",
+        "deck_note": "Low-confidence inference from missing dealership history only — never state as an accusation to the customer.",
+    },
 ]
 
 
-def evaluate_row_playbook_signal(row: pd.Series) -> Optional[Dict[str, str]]:
+@lru_cache(maxsize=1)
+def _load_likely_elsewhere_map() -> Dict[int, str]:
+    """Identify customers with due categories in 'Potentially serviced elsewhere' state (Low confidence)."""
+    store = get_customer_store()
+    df = store.df
+    n_cust = len(df)
+    cids = df["customer_id"].astype(int).to_numpy()
+    veh_ids = df["vehicle_id"].astype(int).to_numpy()
+    obs_dt = pd.to_datetime(df["observation_date"])
+    veh_age = df["vehicle_age"].to_numpy(dtype=float)
+    odo = df["odometer_imputed"].to_numpy(dtype=float)
+    unknown_mask = np.isnan(veh_age) & np.isnan(odo)
+
+    conn = sqlite3.connect(f"file:{DB_PATH.as_posix()}?mode=ro", uri=True)
+    try:
+        cat_view = pd.read_sql_query(
+            """
+            SELECT ro.vehicle_id, sl.category,
+                   MAX(CASE WHEN sl.status = 'completed' THEN ro.event_ts END) AS last_completed_ts,
+                   SUM(CASE WHEN sl.status = 'completed' THEN 1 ELSE 0 END) AS completed_count,
+                   SUM(CASE WHEN sl.status = 'declined' THEN 1 ELSE 0 END) AS declined_count
+            FROM service_lines sl
+            JOIN repair_orders ro ON ro.ro_id = sl.ro_id
+            GROUP BY ro.vehicle_id, sl.category
+            """,
+            conn,
+        )
+    finally:
+        conn.close()
+
+    cats_by_idx: Dict[int, List[str]] = defaultdict(list)
+    for cat in SERVICE_CATEGORIES:
+        mile_thresh, month_thresh = CATEGORY_DUE_INTERVALS[cat]
+        sub_v = cat_view[cat_view["category"] == cat].set_index("vehicle_id")
+        last_ts = sub_v["last_completed_ts"].reindex(veh_ids).to_numpy()
+        comp_cnt = sub_v["completed_count"].reindex(veh_ids).fillna(0).to_numpy(dtype=int)
+        decl_cnt = sub_v["declined_count"].reindex(veh_ids).fillna(0).to_numpy(dtype=int)
+
+        last_dt = pd.to_datetime(last_ts, errors="coerce")
+        days_since = (obs_dt - last_dt).dt.days.to_numpy()
+        within_interval = (comp_cnt > 0) & (~np.isnan(days_since)) & (days_since <= int(round(month_thresh * 30.4375)))
+
+        is_due = np.zeros(n_cust, dtype=bool)
+        is_due |= (~np.isnan(veh_age)) & ((veh_age * 12.0) >= month_thresh)
+        if mile_thresh is not None:
+            is_due |= (~np.isnan(odo)) & (odo >= mile_thresh)
+
+        completed = within_interval
+        declined = (~completed) & (decl_cnt > 0)
+        unknown = (~completed) & (~declined) & unknown_mask
+        pot_else = (~completed) & (~declined) & (~unknown) & is_due
+        lbl = CATEGORY_LABELS.get(cat, cat)
+        for idx in np.where(pot_else)[0]:
+            cats_by_idx[int(idx)].append(lbl)
+
+    return {int(cids[idx]): ", ".join(lbls) for idx, lbls in cats_by_idx.items()}
+
+
+def evaluate_row_playbook_signal(
+    row: pd.Series,
+    likely_elsewhere_cats: Optional[str] = None,
+) -> Optional[Dict[str, str]]:
     """Evaluate the highest-priority supported signal using point-in-time features only."""
     def _num(col: str) -> Optional[float]:
         v = row.get(col)
@@ -473,6 +572,14 @@ def evaluate_row_playbook_signal(row: pd.Series) -> Optional[Dict[str, str]]:
             "playbook_action": "discount",
         }
 
+    if likely_elsewhere_cats:
+        return {
+            "signal_key": "likely_serviced_elsewhere",
+            "signal_label": "Potentially serviced elsewhere (Low confidence)",
+            "evidence": f"Inference from missing dealer history: {likely_elsewhere_cats} (not an accusation)",
+            "playbook_action": "proof_flex_slot",
+        }
+
     return None
 
 
@@ -529,9 +636,11 @@ def _explain_precedence(row: pd.Series, pb_act: str) -> str:
 def _build_playbook_index() -> List[Dict[str, Any]]:
     store = get_customer_store()
     df = store.df.sort_values("estimated_incremental_net_value", ascending=False, kind="mergesort")
+    elsewhere_map = _load_likely_elsewhere_map()
     rows: List[Dict[str, Any]] = []
     for _, r in df.iterrows():
-        sig = evaluate_row_playbook_signal(r)
+        cid = int(r["customer_id"])
+        sig = evaluate_row_playbook_signal(r, likely_elsewhere_cats=elsewhere_map.get(cid))
         if sig is None:
             continue
         nv_act = str(r["recommended_action"])

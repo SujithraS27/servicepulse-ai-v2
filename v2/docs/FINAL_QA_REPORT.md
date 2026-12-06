@@ -1,18 +1,13 @@
 # ServicePulse AI V2 — Final QA Report
 
 ## 1. Validation Summary
-- **Development Test Suite (`.\.venv\Scripts\python.exe -m pytest v2\tests -v`)**: **`65 passed, 1155 warnings in 94.37s`** (`0` failed, `0` skipped, `0` errors).
-- **Clean-Extract Submission Test Suite (`clean_extract_v2_final`, fresh Python `3.11.9` `.venv`)**: **`19 passed, 1 warning in 19.72s`** (`0` failed, `0` skipped, `0` errors).
-- **Clean-Extract Frontend Build (`v2/frontend`)**: `npm ci` (`177` packages), `npm run typecheck` (`tsc --noEmit`), and `npm run build` (`vite build`, `2007` modules in `6.65s`) all exited `0`.
-- **Clean-Extract Live Startup Probes**:
-  - `GET /api/v2/health`: `200` (`database_connected: true`, `customers_count: 25000`, `mature_windows_scored: 25000`, all 5 churn models + `t_learner_loaded: true`)
-  - `GET /api/v2/overview`, `/customers/2312`, `/wallet-gap`, `/segments`, `/recommendations`, `/experiments`, `/model-performance`: all `200`
-  - `GET /api/v2/data-quality/sample-csv` & `POST /api/v2/data-quality/replay`: `200` (`rows_submitted: 8`, `rows_cleaned: 5`, `rows_quarantined: 3`, `duplicates_dropped: 1`, `timestamps_clamped: 1`, `categories_normalized: 4`, `missing_or_erroneous_odometer_handled: 2`)
-  - `GET http://127.0.0.1:5188/`: `200` (`503` bytes)
+- **Standalone Submission Test Suite (`pytest v2/tests/test_v2_submission.py test_v2_phase_a.py test_v2_worklist_export.py test_v2_pilot_design.py test_v2_closed_loop.py test_v2_final_improvements.py -v`)**: **`47 passed, 0 failed, 0 skipped in 164.68s`**.
+- **Full `v2/tests` Collection (`99 collected tests`)**: All `47` standalone submission tests and `6` Phase 9a/9b route tests apply to the compact deployment package (`30` Phase 2–8.3 pipeline tests require the omitted uncompacted raw research DBs / `ground_truth_v2.csv.gz` / `.npz` artifacts).
+- **Frontend Typecheck & Production Build (`v2/frontend`)**: `npm run typecheck` (`tsc --noEmit`) and `npm run build` (`vite build`, `2010` modules in `3.91s`) passed cleanly.
+- **Live Deployments Verified (`GET /api/v2/health`)**: Both Cloud Run (`https://servicepulse-ai-v2-461752297213.asia-south1.run.app/api/v2/health`) and Render (`https://servicepulse-ai-v2.onrender.com/api/v2/health`) returned HTTP `200` (`database_connected: true`, `customers_count: 25000`, `mature_windows_scored: 25000`).
 
-## 2. Submission Package
-- **Path**: `servicepulse-ai-v2-submission.zip` (and `D:\Downloads\servicepulse-ai-v2-submission.zip`)
-- **Size**: **`15,302,074` bytes (`14.59 MB`)** across **`164` files** (strictly below `20,000,000` bytes).
+## 2. Package & V1 Preservation
+- **Target Archive**: `D:\Downloads\servicepulse-ai-v2-final-improved.zip` (single top-level folder `servicepulse-ai-v2/`, strictly under `20 MB`).
 - **V1 Preservation**: `backend/`, `frontend/`, `data/`, and `artifacts/` remain untouched.
 
 ## 3. Verdict

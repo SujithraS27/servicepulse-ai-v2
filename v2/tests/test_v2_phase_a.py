@@ -128,6 +128,7 @@ def test_phase_a_playbook_signals_missing_values_and_precedence():
         "convenience_sensitive",
         "price_sensitive",
         "declined_job_still_due",
+        "likely_serviced_elsewhere",
     }
 
     # Verify Sleeping Dogs & opted-out customers in store retain 'none' even when playbook tags them

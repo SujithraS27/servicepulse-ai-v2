@@ -7,3 +7,4 @@ v2/frontend/node_modules/
 *.pyo
 *.log
 .env
+v2/db/pilot_outcomes.db

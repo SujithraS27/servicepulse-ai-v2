@@ -5,9 +5,14 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Body, HTTPException, Query
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 
-from v2.backend.schemas import SimulatorRequest, SimulatorResponse
+from v2.backend.schemas import (
+    BatchScoreRequest,
+    OutcomeRecordRequest,
+    SimulatorRequest,
+    SimulatorResponse,
+)
 from v2.backend.services.analytics_service import (
     get_churn_intelligence,
     get_executive_overview,
@@ -98,6 +103,12 @@ from v2.backend.services.phase_a_service import (
     get_phase_a_kpis,
     get_phase_a_playbook,
 )
+from v2.backend.services.integrations_service import (
+    evaluate_logged_outcomes,
+    list_worklist_tasks,
+    record_outcome_and_evaluate,
+    score_batch,
+)
 
 
 @router.get("/experiments")
@@ -178,3 +189,84 @@ def data_quality_replay(payload: Dict[str, str] = Body(...)) -> Dict[str, Any]:
         return replay_messy_csv(csv_text)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+_PHOTO_LABELS = {
+    "oil_filters": ("Oil & Filter Service", "Inspection Diagram Placeholder"),
+    "brakes": ("Brakes — Pad & Rotor Wear", "Inspection Diagram Placeholder"),
+    "tyres": ("Tyres — Tread & Alignment", "Inspection Diagram Placeholder"),
+    "battery": ("Battery — Health & Terminal Test", "Inspection Diagram Placeholder"),
+    "ac_service": ("AC / HVAC Inspection", "Inspection Diagram Placeholder"),
+    "belts_hoses": ("Belts & Cooling Hoses", "Inspection Diagram Placeholder"),
+}
+
+
+@router.get("/demo/inspection-photo/{category}.svg")
+def demo_inspection_photo(category: str) -> Response:
+    """Serve clearly labeled synthetic placeholder inspection SVG per service category."""
+    if category not in _PHOTO_LABELS:
+        raise HTTPException(status_code=404, detail=f"No placeholder inspection photo for category: {category}")
+    title, subtitle = _PHOTO_LABELS[category]
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="140" viewBox="0 0 360 140">'
+        '<rect width="360" height="140" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4"/>'
+        '<circle cx="48" cy="70" r="24" fill="#1e293b" stroke="#22d3ee" stroke-width="2"/>'
+        '<path d="M38 70 L45 77 L60 62" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round"/>'
+        f'<text x="86" y="44" fill="#fbbf24" font-family="sans-serif" font-size="11" font-weight="bold">DEMO PLACEHOLDER · NO REAL DMS PHOTO</text>'
+        f'<text x="86" y="70" fill="#f8fafc" font-family="sans-serif" font-size="14" font-weight="bold">{title}</text>'
+        f'<text x="86" y="92" fill="#94a3b8" font-family="sans-serif" font-size="11">{subtitle} ({category})</text>'
+        '<text x="86" y="114" fill="#64748b" font-family="sans-serif" font-size="10">Runtime uses $25 Discount / Reminder fallback</text>'
+        "</svg>"
+    )
+    return Response(content=svg, media_type="image/svg+xml")
+
+
+@router.post("/score/batch")
+def score_batch_endpoint(payload: BatchScoreRequest) -> Dict[str, Any]:
+    """Batch scoring over explicit customer_ids or customers due within N days."""
+    return score_batch(
+        customer_ids=payload.customer_ids,
+        due_within_days=payload.due_within_days,
+        reference_date=payload.reference_date,
+        limit=payload.limit,
+    )
+
+
+@router.get("/worklist/tasks")
+def worklist_tasks_endpoint(
+    action: Optional[str] = Query(default=None),
+    risk_category: Optional[str] = Query(default=None),
+    segment: Optional[str] = Query(default=None),
+    assigned_role: Optional[str] = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=100),
+) -> Dict[str, Any]:
+    """CRM-style task objects respecting canonical consent, Sleeping Dog, and capacity guardrails."""
+    return list_worklist_tasks(
+        action=action,
+        risk_category=risk_category,
+        segment=segment,
+        assigned_role=assigned_role,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.post("/outcomes")
+def record_outcome_endpoint(payload: OutcomeRecordRequest) -> Dict[str, Any]:
+    """Store outreach outcome into separate writable SQLite DB and summarize via closed-loop evaluator."""
+    res = record_outcome_and_evaluate(
+        customer_id=payload.customer_id,
+        action=payload.action,
+        outcome=payload.outcome,
+        ts=payload.ts,
+    )
+    if res is None:
+        raise HTTPException(status_code=404, detail=f"Customer {payload.customer_id} not found")
+    return res
+
+
+@router.get("/outcomes/summary")
+def outcomes_summary_endpoint() -> Dict[str, Any]:
+    """Inspect sandbox outcome log summary without writing to read-only V2 DB."""
+    return evaluate_logged_outcomes()

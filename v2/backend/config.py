@@ -9,6 +9,7 @@ from typing import List
 from v2.config import V2_ROOT
 
 DB_PATH = Path(os.getenv("SP_V2_DB_PATH", str(V2_ROOT / "db" / "processed" / "servicepulse_v2_clean.db")))
+OUTCOMES_DB_PATH = Path(os.getenv("SP_V2_OUTCOMES_DB_PATH", str(V2_ROOT / "db" / "pilot_outcomes.db")))
 FEATURES_PATH = Path(os.getenv("SP_V2_FEATURES_PATH", str(V2_ROOT / "artifacts" / "features" / "features_v2.csv.gz")))
 FEATURE_DICT_PATH = Path(os.getenv("SP_V2_FEATURE_DICT_PATH", str(V2_ROOT / "artifacts" / "features" / "feature_dictionary.json")))
 CHURN_BUNDLE_PATH = Path(os.getenv("SP_V2_CHURN_BUNDLE_PATH", str(V2_ROOT / "artifacts" / "models" / "churn_bundle_seed42.joblib")))

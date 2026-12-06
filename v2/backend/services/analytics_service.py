@@ -47,6 +47,7 @@ def get_executive_overview() -> Dict[str, Any]:
             won_back += float(np.sum(np.maximum(0.0, p_act - p_rem[m]) * DEFAULT_ATTEND_RATE))
 
     comp_rate = float(df["attended"].mean()) if "attended" in df.columns else 0.0
+    sim_skip_rate = float(df["skip"].mean()) if "skip" in df.columns else 0.0
 
     # Churn risk histogram (10 bins)
     probs = df["churn_prob"].to_numpy(dtype=float)
@@ -136,6 +137,7 @@ def get_executive_overview() -> Dict[str, Any]:
             "potential_recoverable_revenue": round(potential_rec_rev, 2),
             "simulated_won_back_customers": round(won_back, 1),
             "service_completion_rate": round(comp_rate, 4),
+            "simulated_skip_rate": round(sim_skip_rate, 4),
         },
         "churn_risk_distribution": risk_hist,
         "monthly_churn_trends": monthly_trends,

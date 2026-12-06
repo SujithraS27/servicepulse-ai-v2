@@ -108,8 +108,54 @@ export const WhyActionPanel: React.FC<Props> = ({ detail }) => {
               <span className="font-mono">{detail.playbook_signal.precedence_reason}</span>
             </p>
           )}
+          {detail.declined_jobs.length > 0 && (() => {
+            const firstDeclined = detail.declined_jobs[0];
+            const photoUrl = firstDeclined?.inspection_photo_url ?? detail.playbook_signal?.inspection_photo_url;
+            return (
+              <div className="mt-2 rounded-lg border border-amber-500/35 bg-navy-900/90 p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-100">Re-offer with inspection photo</span>
+                  <Badge variant="medium">Demo placeholder</Badge>
+                </div>
+                {photoUrl ? (
+                  <div className="space-y-1.5">
+                    <img
+                      src={photoUrl}
+                      alt={`Demo placeholder inspection for ${firstDeclined.description}`}
+                      className="max-h-28 rounded border border-navy-600/80 bg-navy-950 object-contain"
+                    />
+                    <p className="text-[11px] text-slate-300">
+                      Declined item: <span className="text-slate-100">{firstDeclined.description}</span> (${firstDeclined.quoted_price.toFixed(0)}). Uses Discount / Reminder fallback until real DMS photos are attached.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-amber-300">
+                    No inspection photo stored for declined item ({firstDeclined.description}) — using $25 Discount / Reminder fallback.
+                  </p>
+                )}
+              </div>
+            );
+          })()}
           {detail.playbook_signal.inspection_photo_note && (
             <p className="text-[11px] text-amber-300">{detail.playbook_signal.inspection_photo_note}</p>
+          )}
+          {(detail.playbook_signal.signal_key === "likely_serviced_elsewhere" ||
+            (detail.wallet_gap_likely_elsewhere && detail.wallet_gap_likely_elsewhere.length > 0)) && (
+            <div className="mt-2 rounded-lg border border-cyan-500/30 bg-navy-900/80 p-2.5 text-[11px] space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-cyan-300">
+                  Wallet Gap Note: Potentially serviced elsewhere → Advisor pre-brief with proof (no accusation)
+                </span>
+                <Badge variant="muted">Low-confidence inference</Badge>
+              </div>
+              <p className="text-slate-300">
+                Categories due with missing dealership history:{" "}
+                <span className="text-slate-100">
+                  {(detail.wallet_gap_likely_elsewhere ?? []).join(", ") || detail.playbook_signal.evidence}
+                </span>
+                . Treat strictly as an internal inference to offer proof of value — never accuse the customer of visiting an outside garage; does not override the net-value engine.
+              </p>
+            </div>
           )}
         </div>
       )}

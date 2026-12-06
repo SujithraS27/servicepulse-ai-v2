@@ -257,14 +257,14 @@ npm run preview -- --port 5174
 
 ## 13. Testing Commands (Submission Runtime vs. Full Development Repository)
 
-### 1. Standalone Submission Test Suite (42 tests — run from this repo or extracted `< 20 MB` ZIP)
-Verifies database schema and serving data (`8` populated tables), model loading and live CatBoost TreeSHAP predictions, customer search/filters/profile, wallet-gap category intervals and exclusivity, V1/V2 policy replay, Sleeping-Dog & opt-out suppression, corrected V1/V2 comparison claims, majority-class & warranty-only baselines, `Recall@10%/20%`, segment threshold sensitivity, what-if net-value calculation, messy-CSV replay, `scaled_1000_funnel`, Phase A KPIs/timing/playbook, CSV worklist export, 90:10 pilot design, closed-loop safeguards, risk-band boundaries, and frontend module contracts:
+### 1. Standalone Submission Test Suite (47 tests — run from this repo or extracted `< 20 MB` ZIP)
+Verifies database schema and serving data (`8` populated tables), model loading and live CatBoost TreeSHAP predictions, customer search/filters/profile, wallet-gap category intervals and exclusivity, V1/V2 policy replay, Sleeping-Dog & opt-out suppression, corrected V1/V2 comparison claims, majority-class & warranty-only baselines, `Recall@10%/20%`, segment threshold sensitivity, what-if net-value calculation, messy-CSV replay, `scaled_1000_funnel`, Phase A KPIs/timing risk curve (`-30..+30`)/playbook (`likely_serviced_elsewhere`, `best_contact_window`), declined-job SVG demo placeholders, batch/CRM/writable outcomes integrations, CSV worklist export (`best_contact_window`), 90:10 pilot design & single-dealership MDE, closed-loop safeguards, risk-band boundaries, and frontend module contracts (`47 passed in 164.68s`):
 ```powershell
 .\.venv\Scripts\python.exe -m pytest v2\tests\test_v2_submission.py v2\tests\test_v2_phase_a.py v2\tests\test_v2_worklist_export.py v2\tests\test_v2_pilot_design.py v2\tests\test_v2_closed_loop.py v2\tests\test_v2_final_improvements.py -v
 ```
 
-### 2. Full Development / Research Test Suite (94 collected tests — full development workspace)
-Requires the uncompacted research databases (`v2/db/servicepulse_v2.db`, `v2/db/raw/servicepulse_v2_raw.db`, `v2/db/ground_truth_v2.csv.gz`), full `135,149`-row `features_v2.csv.gz`, and intermediate `.npz`/`.png` evaluation artifacts excluded from the `< 20 MB` submission ZIP (all regenerable from the included `v2/data_gen`, `v2/data_quality`, `v2/features`, `v2/models`, and `v2/evaluation` scripts):
+### 2. Full Development / Research Test Suite (99 collected tests across `v2/tests`)
+Includes the `47` standalone tests plus `6` Phase 9a/9b tests and `46` Phase 2–8.3 pipeline tests requiring the uncompacted research databases (`v2/db/servicepulse_v2.db`, `v2/db/raw/servicepulse_v2_raw.db`, `v2/db/ground_truth_v2.csv.gz`), full `135,149`-row feature file, and intermediate `.npz`/`.png` artifacts excluded from the `< 20 MB` submission ZIP (regenerable from `v2/data_gen`, `v2/data_quality`, `v2/features`, `v2/models`, and `v2/evaluation`):
 ```powershell
 .\.venv\Scripts\python.exe -m pytest v2\tests -v
 ```
@@ -273,8 +273,8 @@ Requires the uncompacted research databases (`v2/db/servicepulse_v2.db`, `v2/db/
 
 ## 14. Deployment Architecture & Live Demo
 
-- **Live Public Demo**: https://servicepulse-ai-v2.onrender.com
-- **API Health Check**: https://servicepulse-ai-v2.onrender.com/api/v2/health
+- **Live Public Demo (Cloud Run Primary)**: https://servicepulse-ai-v2-461752297213.asia-south1.run.app/ *(Render mirror also live at https://servicepulse-ai-v2.onrender.com)*
+- **API Health Check**: https://servicepulse-ai-v2-461752297213.asia-south1.run.app/api/v2/health
 - **Container & Blueprint (`Dockerfile`, `render.yaml`)**: Multi-stage Docker build (`node:22-alpine` builds `v2/frontend/dist`, `python:3.11-slim` + `libgomp1` runs `uvicorn v2.backend.main:app --host 0.0.0.0 --port ${PORT:-8001}`). `v2/backend/main.py` serves both `/api/v2/*` and the built React SPA with `index.html` fallback for client-side routes.
 
 ---
@@ -312,9 +312,9 @@ When the estimated net value of an intervention is less than or equal to zero (`
 
 ### D. Demonstrated on Synthetic Data (Phase A & Final Improvements)
 - **Operational KPI Panel (`GET /api/v2/phase-a/kpis`):** Wallet share per vehicle (`40.1%` mean across `24,991` vehicles with due categories), declined-work conversion (`9.02%` 180d / `19.97%` 365d across `5,264` declined lines), channel consent coverage, and customer opt-out rate (`2.14%`), while satisfaction, complaints, and per-channel opt-out breakdown are shown as `Pilot metric, not measured`.
-- **Contact-Timing View (`GET /api/v2/phase-a/contact-timing`):** Safely degrades population days-to-due buckets to `Pilot metric, not measured` when running against the standalone 8-table submission DB (`servicepulse_v2_clean.db` excludes raw `target_windows` and `reminders` to stay `<20 MB`), computes real buckets automatically when those tables exist, and provides per-customer `mean_response_delay_days` lookup (`Synthetic data; illustrates the method. Not a real customer recommendation.`).
-- **Explanatory Signal-to-Action Mapping (`GET /api/v2/phase-a/playbook` & Customer Profile `WhyActionPanel`):** Maps `Price surprise -> Manager Call`, `Service delay -> Manager Call`, `Repeat cancellations -> One-Tap Rescheduling`, and `Declined work -> Re-offer with inspection photos (Roadmap — no inspection photos available in synthetic V2 DB; $25 Discount fallback)`. Runs strictly as a non-overriding explanatory layer while consent/opt-out, Sleeping Dog suppression, `20/day` advisor capacity, and T-learner net value strictly govern eligibility.
-- **Win-Back CSV Worklist (`GET /api/v2/recommendations/worklist.csv`):** Offline handoff exporting `customer_id`, `vehicle_id`, `segment`, `risk_category`, `action`, `consent_channels`, `simulated_net_value`, `eligibility_status`, and `never_offered_manager_review`, supporting `action`, `risk_category`, and `segment` filters while preserving all guardrails globally.
+- **Contact-Timing View (`GET /api/v2/phase-a/contact-timing`):** Computes `risk_curve_by_days_to_due` (predicted skip risk & observed skip across `-30..+30` buckets using `180d - days_since_last_service` from the point-in-time feature store), rendered as a Recharts line chart, plus per-customer **Best Contact Window** (`due_date - mean_response_delay_days`, dealership median fallback) in Customer Detail and `worklist.csv`.
+- **Explanatory Signal-to-Action Mapping (`GET /api/v2/phase-a/playbook` & `WhyActionPanel`):** Maps `Price surprise / long delay -> advisor_call`, `Repeat canceller / convenience-sensitive -> proof_flex_slot`, `Price-sensitive -> discount`, `Declined job -> Re-offer with inspection photo` (`Demo placeholder` SVG preview via `/api/v2/demo/inspection-photo/{category}.svg`, Discount/Reminder fallback), and `Potentially serviced elsewhere (Low confidence) -> Advisor pre-brief with proof (no accusation)` alongside a Deck Signal → Action Key mapping table, never overriding the net-value engine.
+- **Sandbox Integrations & Win-Back Worklist (`POST /api/v2/score/batch`, `GET /api/v2/worklist/tasks`, `POST /api/v2/outcomes`, `GET /api/v2/recommendations/worklist.csv`):** Adds JSON batch scoring, CRM tasks (`assigned_role="manager"` on Never-offered gaps), separate writable `pilot_outcomes.db` outcome persistence feeding closed-loop evaluation (while keeping `servicepulse_v2_clean.db` read-only), copyable `curl` examples, and explicit `mocked: not connected to a provider` messaging.
 - **Overview vs. Wallet Gap Definitions:** `Customers with a 180-Day Gap Flag, by Category` measures fixed 180-day `cat_gap_*` feature flags (~90% across categories), whereas `Wallet Gap` measures category-specific service intervals (6–48 months).
 
 ### E. Roadmap items (Planned, Not Implemented)

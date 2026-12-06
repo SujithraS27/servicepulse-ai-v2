@@ -313,9 +313,14 @@ export const CustomerIntelligencePage: React.FC = () => {
                     </p>
                   </div>
                   <div className="rounded-lg bg-navy-950/70 p-3 border border-navy-700/60">
-                    <div className="text-slate-400">Service Dates</div>
+                    <div className="text-slate-400">Service Dates &amp; Timing</div>
                     <p className="mt-1 text-slate-200">Last: {detail.last_service_date ?? "Unavailable"}</p>
                     <p className="text-slate-200">Next Due: {detail.next_due_date ?? "Unavailable"}</p>
+                    {detail.best_contact_window && (
+                      <p className="text-[11px] text-cyan-300 mt-1" title={detail.best_contact_window.simulated_note}>
+                        Best Contact Window: <span className="font-mono">{detail.best_contact_window.label}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
 

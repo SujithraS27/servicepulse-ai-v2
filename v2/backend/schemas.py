@@ -90,6 +90,7 @@ class DeclinedJobItem(BaseModel):
     category: str
     description: str
     quoted_price: float
+    inspection_photo_url: Optional[str] = None
 
 
 class WalletCategoryItem(BaseModel):
@@ -128,6 +129,8 @@ class CustomerDetailResponse(BaseModel):
     consent: ConsentStatus
     recommendation: RecommendationSummary
     action_comparisons: List[Dict[str, Any]] = Field(default_factory=list)
+    best_contact_window: Optional[Dict[str, Any]] = None
+    wallet_gap_likely_elsewhere: List[str] = Field(default_factory=list)
     playbook_signal: Optional[Dict[str, Any]] = None
     service_history: List[ServiceHistoryItem]
     declined_jobs: List[DeclinedJobItem]
@@ -181,4 +184,18 @@ class SimulatorResponse(BaseModel):
     selected_result: SimulatorActionComparison
     all_actions: List[SimulatorActionComparison]
     formula: str = "P(book|a) * attend * (margin - discount_cost) - P(book|reminder) * attend * margin - extra_contact_cost"
+
+
+class BatchScoreRequest(BaseModel):
+    customer_ids: Optional[List[int]] = None
+    due_within_days: Optional[int] = Field(default=None, ge=0, le=365)
+    reference_date: Optional[str] = None
+    limit: int = Field(default=100, ge=1, le=2000)
+
+
+class OutcomeRecordRequest(BaseModel):
+    customer_id: int = Field(ge=1)
+    action: str = Field(pattern="^(none|reminder|proof_flex_slot|discount|advisor_call)$")
+    outcome: str = Field(pattern="^(booked|completed|redeemed|no_response)$")
+    ts: str = Field(min_length=4, max_length=64)
     simulated_label: str = "Simulated what-if estimate (not causal real-world proof)"

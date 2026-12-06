@@ -212,7 +212,17 @@ export function App() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 p-5 lg:p-7 max-w-[1600px] w-full mx-auto">{renderPage()}</main>
+      <main className="flex-1 min-w-0 p-5 lg:p-7 max-w-[1600px] w-full mx-auto space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-950/20 px-4 py-2 text-xs text-amber-200">
+          <span className="font-semibold uppercase tracking-wider text-amber-300">
+            Simulated Demo Environment
+          </span>
+          <span className="text-slate-300">
+            Synthetic V2 dealership data · Counterfactual model &amp; policy outputs are simulated estimates, not real dealer outcomes.
+          </span>
+        </div>
+        {renderPage()}
+      </main>
     </div>
   );
 }

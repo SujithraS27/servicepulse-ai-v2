@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { ChevronLeft, ChevronRight, Clock, Gauge, GitBranch } from "lucide-react";
+import { BarChart, Bar, LineChart, Line, Legend, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { Check, ChevronLeft, ChevronRight, Clock, Copy, Gauge, GitBranch, Plug } from "lucide-react";
 import { api } from "../api/client";
 import { Badge, Card, ErrorState, LoadingState } from "../components/ui";
 import { fmtInt } from "../utils/format";
@@ -55,6 +55,14 @@ interface TimingResponse {
     completion_rate_pct: number | null;
     status: string;
   }[];
+  risk_curve_by_days_to_due?: {
+    bucket: string;
+    sample_size: number;
+    predicted_skip_risk_pct: number | null;
+    observed_skip_rate_pct: number | null;
+    status: string;
+  }[];
+  risk_curve_note?: string;
   total_reminder_window_pairs: number;
   bucket_note: string;
   segment_windows: {
@@ -70,6 +78,9 @@ interface TimingResponse {
     segment: string;
     has_verified_lag_feature: boolean;
     mean_response_delay_days: number | null;
+    best_contact_window?: string;
+    best_contact_date?: string;
+    best_contact_source?: string;
     label: string;
     note: string;
   } | null;
@@ -115,6 +126,36 @@ export const PhaseAPage: React.FC = () => {
   const [signalFilter, setSignalFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
+  const [copiedCurl, setCopiedCurl] = useState<string | null>(null);
+
+  const originBase = typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:8001";
+  const curlExamples = [
+    {
+      key: "batch",
+      title: "POST /api/v2/score/batch",
+      desc: "Batch risk, segment, best action & net value by customer IDs or due window.",
+      cmd: `curl -X POST "${originBase}/api/v2/score/batch" -H "Content-Type: application/json" -d '{"due_within_days": 14, "limit": 10}'`,
+    },
+    {
+      key: "tasks",
+      title: "GET /api/v2/worklist/tasks",
+      desc: "CRM-style task objects with channel, reason & role (Never-offered gaps -> manager).",
+      cmd: `curl "${originBase}/api/v2/worklist/tasks?page=1&page_size=10"`,
+    },
+    {
+      key: "outcomes",
+      title: "POST /api/v2/outcomes",
+      desc: "Logs outreach outcomes to separate writable SQLite DB & updates closed-loop evaluator.",
+      cmd: `curl -X POST "${originBase}/api/v2/outcomes" -H "Content-Type: application/json" -d '{"customer_id": 2312, "action": "proof_flex_slot", "outcome": "completed", "ts": "2025-06-20T14:30:00Z"}'`,
+    },
+  ];
+
+  const copyCurl = (key: string, cmd: string) => {
+    navigator.clipboard?.writeText(cmd).then(() => {
+      setCopiedCurl(key);
+      window.setTimeout(() => setCopiedCurl((cur) => (cur === key ? null : cur)), 2000);
+    }).catch(() => {});
+  };
 
   const loadAll = () => {
     setError(null);
@@ -263,17 +304,34 @@ export const PhaseAPage: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-3">
-            <div className="text-xs font-semibold text-slate-200">Population Skip &amp; Completion Rates by Days-to-Due Bucket (Synthetic data)</div>
-            {timing.total_reminder_window_pairs === 0 ? (
-              <div className="h-48 flex items-center justify-center rounded-lg border border-dashed border-amber-500/40 bg-navy-950/60 p-4 text-center">
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold text-amber-300">Planned pilot metric. Not measured in this submission.</p>
-                  <p className="text-xs text-slate-400">
-                    Raw reminder-window pairing tables (target_windows, reminders) are omitted from the compact 8-table submission DB.
-                  </p>
+            <div className="text-xs font-semibold text-slate-200">
+              Predicted Skip Risk vs. Days-to-Due (-30..+30 Days, Feature Store)
+            </div>
+            {(timing.risk_curve_by_days_to_due?.length ?? 0) > 0 ? (
+              <div className="space-y-1.5">
+                <div className="h-52">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={(timing.risk_curve_by_days_to_due ?? []).map((b) => ({
+                        bucket: b.bucket,
+                        predicted_risk: b.predicted_skip_risk_pct ?? 0,
+                        observed_skip: b.observed_skip_rate_pct ?? 0,
+                        n: b.sample_size,
+                      }))}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                      <XAxis dataKey="bucket" stroke="#94a3b8" fontSize={10} interval={0} />
+                      <YAxis stroke="#94a3b8" fontSize={11} domain={[40, 80]} tickFormatter={(v) => `${v}%`} />
+                      <Tooltip contentStyle={{ backgroundColor: "#0a1124", borderColor: "#233258", color: "#f1f5f9", fontSize: 12 }} />
+                      <Legend />
+                      <Line type="monotone" dataKey="predicted_risk" name="Predicted Skip Risk %" stroke="#22d3ee" strokeWidth={2.5} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="observed_skip" name="Observed Sim. Skip %" stroke="#f59e0b" strokeWidth={2} strokeDasharray="4 4" dot={{ r: 3 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
                 </div>
+                {timing.risk_curve_note && <p className="text-[11px] text-slate-400">{timing.risk_curve_note}</p>}
               </div>
-            ) : (
+            ) : timing.total_reminder_window_pairs > 0 ? (
               <div className="h-48">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
@@ -292,28 +350,30 @@ export const PhaseAPage: React.FC = () => {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+            ) : (
+              <div className="text-xs text-amber-300">No days-to-due timing buckets available.</div>
             )}
             <div className="table-wrapper">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-navy-600 uppercase text-slate-400">
                   <tr>
-                    <th className="px-2 py-1.5">Bucket</th>
+                    <th className="px-2 py-1.5">Days-to-Due (-30..+30)</th>
                     <th className="px-2 py-1.5 text-right">Sample n</th>
-                    <th className="px-2 py-1.5 text-right">Comp %</th>
-                    <th className="px-2 py-1.5 text-right">Skip %</th>
+                    <th className="px-2 py-1.5 text-right">Pred. Risk %</th>
+                    <th className="px-2 py-1.5 text-right">Obs. Skip %</th>
                     <th className="px-2 py-1.5">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-navy-700/60">
-                  {timing.population_buckets.map((b) => (
+                  {(timing.risk_curve_by_days_to_due ?? []).map((b) => (
                     <tr key={b.bucket}>
                       <td className="px-2 py-1.5 text-slate-200">{b.bucket}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-slate-300">{fmtInt(b.sample_size)}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-teal-300">
-                        {b.completion_rate_pct !== null ? `${b.completion_rate_pct}%` : "—"}
+                      <td className="px-2 py-1.5 text-right font-mono text-cyan-300">
+                        {b.predicted_skip_risk_pct !== null ? `${b.predicted_skip_risk_pct}%` : "—"}
                       </td>
                       <td className="px-2 py-1.5 text-right font-mono text-amber-300">
-                        {b.skip_rate_pct !== null ? `${b.skip_rate_pct}%` : "—"}
+                        {b.observed_skip_rate_pct !== null ? `${b.observed_skip_rate_pct}%` : "—"}
                       </td>
                       <td className="px-2 py-1.5 text-slate-400">{b.status}</td>
                     </tr>
@@ -384,6 +444,11 @@ export const PhaseAPage: React.FC = () => {
                   <div className="text-slate-300">
                     Customer #{timing.customer_timing.customer_id} ({timing.customer_timing.segment}): {timing.customer_timing.note}
                   </div>
+                  {timing.customer_timing.best_contact_window && (
+                    <div className="text-cyan-300 font-mono text-[11px]">
+                      Best Contact Window: {timing.customer_timing.best_contact_window}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="text-slate-400">Customer not found.</div>
@@ -407,23 +472,42 @@ export const PhaseAPage: React.FC = () => {
           <Badge variant="cyan">{fmtInt(playbook.total_tagged)} tagged customers · heuristic signal tags; low thresholds; not findings</Badge>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-          {[
-            { sig: "Price surprise", act: "Manager Call (Advisor Call arm)", note: "completed_line_price_surprise_rate > 0" },
-            { sig: "Service delay", act: "Manager Call (Advisor Call arm)", note: "ro_delay_rate >= 0.50 or dealership_avg_delay_14d >= 0.40" },
-            { sig: "Repeat cancellations", act: "One-Tap Rescheduling (Proof + Flex Slot)", note: "cancellation_rate >= 0.25 or no-show/reschedule" },
-            {
-              sig: "Declined work + inspection evidence",
-              act: "Re-offer w/ inspection photos (Roadmap — no photos stored; $25 Discount fallback)",
-              note: "declined_job_value_total > 0",
-            },
-          ].map((m) => (
-            <div key={m.sig} className="rounded-lg border border-navy-700/70 bg-navy-950/75 p-2.5 space-y-1">
-              <div className="font-semibold text-cyan-300">{m.sig}</div>
-              <div className="text-slate-100">{m.act}</div>
-              <div className="text-[11px] font-mono text-slate-400">{m.note}</div>
-            </div>
-          ))}
+        {/* Task 7: Deck Signal -> Build Action Key Mapping Table + Task 6 Likely Elsewhere */}
+        <div className="rounded-lg border border-navy-700/70 bg-navy-950/60 p-3.5 space-y-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-slate-200">Deck Signal → Build Action Key Reference</span>
+            <span className="text-[11px] text-amber-200/90">
+              Note: &ldquo;Manager call&rdquo; is implemented as <code className="text-cyan-300">advisor_call</code>, and &ldquo;Flexible/evening slot&rdquo; as <code className="text-cyan-300">proof_flex_slot</code>.
+            </span>
+          </div>
+          <div className="table-wrapper">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-navy-600 uppercase text-slate-400">
+                <tr>
+                  <th className="px-2.5 py-1.5">Deck Signal Row</th>
+                  <th className="px-2.5 py-1.5">Action Key</th>
+                  <th className="px-2.5 py-1.5">Deck Playbook Concept &amp; Safeguard</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-navy-700/60">
+                {[
+                  { sig: "Convenience-sensitive", key: "proof_flex_slot", note: "Flexible / evening slot outreach (provisional arm; Qini ~ -3.00 ± 9.39)" },
+                  { sig: "Price-sensitive", key: "discount", note: "Targeted $25 discount fallback when SMS/Email consent is active" },
+                  { sig: "Price surprise / long delay", key: "advisor_call", note: "Manager call / advisor escalation (<=20/day dealership cap & Call consent)" },
+                  { sig: "Repeat canceller", key: "proof_flex_slot", note: "One-tap rescheduling / flexible slot offer" },
+                  { sig: "Declined job", key: "discount", note: "Re-offer with demo placeholder inspection photo preview; $25 Discount fallback" },
+                  { sig: "Potentially serviced elsewhere (Low confidence)", key: "proof_flex_slot", note: "Advisor pre-brief with proof (no accusation) — inference only, never accusation" },
+                  { sig: "Sleeping dog / opted out", key: "none", note: "Suppress all outreach (hard safety guardrail; cannot be overridden)" },
+                ].map((row) => (
+                  <tr key={row.sig}>
+                    <td className="px-2.5 py-1.5 font-medium text-slate-100">{row.sig}</td>
+                    <td className="px-2.5 py-1.5 font-mono text-cyan-300">{row.key}</td>
+                    <td className="px-2.5 py-1.5 text-slate-300">{row.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs">
@@ -514,6 +598,47 @@ export const PhaseAPage: React.FC = () => {
             </button>
           </div>
         </div>
+      </Card>
+
+      {/* SECTION 4: SANDBOX INTEGRATIONS (TASK 4) */}
+      <Card className="p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-100 flex items-center gap-2">
+              <Plug className="h-4 w-4 text-cyan-400" /> Lightweight CRM, Batch &amp; Outcome Integrations
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Additive JSON integration endpoints reading from synthetic V2 stores; outcomes persist to a separate writable SQLite DB (<code className="text-cyan-300">pilot_outcomes.db</code>).
+            </p>
+          </div>
+          <Badge variant="medium">mocked: not connected to a provider</Badge>
+        </div>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 text-xs">
+          {curlExamples.map((ex) => (
+            <div key={ex.key} className="rounded-lg border border-navy-700/70 bg-navy-950/75 p-3 space-y-2 flex flex-col justify-between">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-semibold text-cyan-300">{ex.title}</span>
+                  <button
+                    type="button"
+                    onClick={() => copyCurl(ex.key, ex.cmd)}
+                    className="inline-flex items-center gap-1 rounded border border-navy-600 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-navy-800"
+                  >
+                    {copiedCurl === ex.key ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                    {copiedCurl === ex.key ? "Copied" : "Copy curl"}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-400">{ex.desc}</p>
+              </div>
+              <pre className="rounded bg-navy-900/90 p-2 font-mono text-[10px] text-slate-200 overflow-x-auto whitespace-pre-wrap break-all">
+                {ex.cmd}
+              </pre>
+            </div>
+          ))}
+        </div>
+        <p className="text-[11px] text-amber-300/90">
+          Outbound SMS / email sending is mocked: not connected to a provider. Main clean V2 database stays strictly read-only.
+        </p>
       </Card>
     </div>
   );

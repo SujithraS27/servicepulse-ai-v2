@@ -176,7 +176,7 @@ export const RecommendationsPage: React.FC = () => {
               <div className="mt-1 text-xs font-mono text-teal-300">Sim. NV: {fmtUsd(a.total_sim_net_value, 0)}</div>
               {a.action === "proof_flex_slot" && (
                 <p className="mt-1.5 text-[10px] leading-snug text-amber-200/90">
-                  Provisional default arm. Qini AUQC ~ -3.00 +/- 9.39, effect unproven; first arm the randomized pilot validates.
+                  Provisional default arm (Qini AUQC ~ -3.00 +/- 9.39). Deck scenario is illustrative; model evidence for this arm is not yet distinguishable from zero. First arm the randomized pilot validates.
                 </p>
               )}
             </button>
@@ -260,12 +260,17 @@ export const RecommendationsPage: React.FC = () => {
       </Card>
 
       {selectedDetail && (
-        <Card className="p-5 space-y-2">
-          <div className="flex items-center justify-between">
+        <Card className="p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-slate-100">
               Selected Customer Explanation: {selectedDetail.name} (#{selectedDetail.customer_id})
             </h2>
-            <span className="text-xs text-slate-400">Click any row above to inspect</span>
+            <div className="flex items-center gap-2">
+              {selectedDetail.declined_jobs.length > 0 && (
+                <Badge variant="medium">Declined job · Demo placeholder photo</Badge>
+              )}
+              <span className="text-xs text-slate-400">Click any row above to inspect</span>
+            </div>
           </div>
           <WhyActionPanel detail={selectedDetail} />
         </Card>

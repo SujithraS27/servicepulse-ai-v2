@@ -81,6 +81,7 @@ export interface DeclinedJobItem {
   category: string;
   description: string;
   quoted_price: number;
+  inspection_photo_url?: string | null;
 }
 
 export interface WalletCategoryItem {
@@ -140,6 +141,15 @@ export interface CustomerDetailResponse {
     contact_cost: number;
     expected_net_incremental_value: number;
   }[];
+  best_contact_window?: {
+    recommended_send_date: string;
+    due_date: string;
+    response_delay_days: number;
+    source: string;
+    label: string;
+    simulated_note: string;
+  } | null;
+  wallet_gap_likely_elsewhere?: string[];
   playbook_signal?: {
     has_signal: boolean;
     signal_key: string | null;
@@ -148,6 +158,7 @@ export interface CustomerDetailResponse {
     playbook_action: string | null;
     associated_action: string;
     precedence_reason?: string | null;
+    inspection_photo_url?: string | null;
     inspection_photo_note: string | null;
   };
   service_history: ServiceHistoryItem[];

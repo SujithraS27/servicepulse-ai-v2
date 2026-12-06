@@ -22,6 +22,7 @@ def test_worklist_csv_columns_and_guardrails():
         "simulated_net_value",
         "eligibility_status",
         "never_offered_manager_review",
+        "best_contact_window",
     ]
     rows = list(reader)
     # 22,165 non-'none' recommendations minus 43 rows lacking active channel consent = 22,122
@@ -29,6 +30,7 @@ def test_worklist_csv_columns_and_guardrails():
     advisor_count = 0
     saw_manager_tag = False
     for r in rows:
+        assert r["best_contact_window"] != ""
         assert int(r["vehicle_id"]) > 0
         assert r["risk_category"] in {"High", "Medium", "Low"}
         assert r["action"] in ACTIONS and r["action"] != "none"
