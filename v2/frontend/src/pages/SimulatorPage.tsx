@@ -329,6 +329,10 @@ export const SimulatorPage: React.FC = () => {
             )}
           </Card>
 
+          <div className="rounded-lg border border-amber-500/45 bg-amber-950/30 px-4 py-3 text-sm font-medium text-amber-200">
+            Deck example uses illustrative booking probabilities. The model&apos;s own estimate for this arm is not yet distinguishable from zero.
+          </div>
+
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             {res.all_actions.map((a) => {
               const isSel = a.action === res.selected_action;
@@ -376,6 +380,43 @@ export const SimulatorPage: React.FC = () => {
               );
             })}
           </div>
+
+          {(() => {
+            const proofArm = res.all_actions.find((a) => a.action === "proof_flex_slot");
+            const discArm = res.all_actions.find((a) => a.action === "discount");
+            if (!proofArm || !discArm) return null;
+            const pProof = proofArm.p_book_action;
+            const pDisc = discArm.p_book_action;
+            const att = proofArm.attend_rate;
+            const dCost = discArm.discount_cost;
+            const cProof = proofArm.contact_cost;
+            const cDisc = discArm.contact_cost;
+            const contactCutoff = (pProof - pDisc) * att * margin + pDisc * att * dCost + cDisc;
+            const marginSlope = (pDisc - pProof) * att;
+            let marginText = "";
+            if (marginSlope > 1e-6) {
+              const marginCutoff = (pDisc * att * dCost + cDisc - cProof) / marginSlope;
+              marginText =
+                marginCutoff > 0
+                  ? `Proof + Flexible Slot stays ahead of the discount while service margin is below ${fmtUsd(marginCutoff)}.`
+                  : `At current inputs, Discount leads Proof + Flexible Slot across positive service margins (break-even margin ${fmtUsd(marginCutoff)}).`;
+            } else if (marginSlope < -1e-6) {
+              const marginFloor = (cProof - cDisc - pDisc * att * dCost) / (-marginSlope);
+              marginText = `Proof + Flexible Slot stays ahead of the discount while service margin is above ${fmtUsd(Math.max(0, marginFloor))}.`;
+            } else {
+              marginText = "Proof + Flexible Slot and Discount have equal margin slope at these booking probabilities.";
+            }
+            const contactText =
+              contactCutoff > 0
+                ? `Proof + Flexible Slot stays ahead of the discount while contact cost is below ${fmtUsd(contactCutoff)}.`
+                : `At current model probabilities, Proof + Flexible Slot trails the discount even near $0 contact cost (break-even contact cost ${fmtUsd(contactCutoff)}).`;
+            return (
+              <Card className="p-4 border-cyan-500/30 bg-navy-900/80 space-y-1 text-sm text-slate-200">
+                <div>{contactText}</div>
+                <div className="text-slate-300">{marginText}</div>
+              </Card>
+            );
+          })()}
         </div>
       ) : null}
     </div>

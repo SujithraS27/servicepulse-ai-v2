@@ -439,3 +439,19 @@ def test_phase_a_wallet_share_mean_and_pooled_labels():
     src = Path("v2/frontend/src/pages/PhaseAPage.tsx").read_text(encoding="utf-8")
     assert "Mean per vehicle:" in src
     assert "Pooled categories:" in src
+
+
+def test_simulator_break_even_contact_and_margin_math_and_note():
+    from pathlib import Path
+
+    # Slide 4 default: Reminder 35%, Proof 52% ($2 contact), Discount 58% ($25 disc), attend 80%, margin $120
+    p_proof, p_disc, att, margin, disc, c_proof, c_disc = 0.52, 0.58, 0.80, 120.0, 25.0, 2.0, 0.0
+    x_cost = (p_proof - p_disc) * att * margin + p_disc * att * disc + c_disc
+    x_margin = (p_disc * att * disc + c_disc - c_proof) / ((p_disc - p_proof) * att)
+    assert round(x_cost, 2) == 5.84
+    assert round(x_margin, 2) == 200.0
+
+    sim_src = Path("v2/frontend/src/pages/SimulatorPage.tsx").read_text(encoding="utf-8")
+    assert "Deck example uses illustrative booking probabilities. The model" in sim_src
+    assert "stays ahead of the discount while contact cost is below" in sim_src
+    assert "stays ahead of the discount while service margin is" in sim_src
